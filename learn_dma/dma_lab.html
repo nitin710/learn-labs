@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DMA Lab · STM32H533</title>
+<style>
+:root{
+  --bg:#f6f6f3;--panel:#ffffff;--ink:#1d1d1f;--muted:#6b6b72;--line:#e2e2de;--code-bg:#f1f1ed;
+  --cpu:#2f6fdb;--dma:#d98200;--clash:#d23c3c;--ok:#2a9a57;--flash:#8a4fd1;--sram:#0e959b;--periph:#3d8c3d;--irq:#c2410c;--accent:#2f6fdb;--idle:#d9d9d4;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131315;--panel:#1c1c1f;--ink:#ececf1;--muted:#9a9aa4;--line:#2f2f35;--code-bg:#26262b;
+  --cpu:#5b93f5;--dma:#f2a43a;--clash:#f06464;--ok:#4cc47e;--flash:#b083f0;--sram:#36c4ca;--periph:#6cc46c;--irq:#fb8a4c;--accent:#5b93f5;--idle:#3a3a40;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:250px 1fr}
+#nav{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:18px 12px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--cpu),var(--dma));color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;flex:none}
+.brand small{display:block;color:var(--muted);font-size:12px}
+#navlist{display:flex;flex-direction:column;gap:2px}
+#navlist button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;line-height:1.3}
+#navlist button .n{color:var(--muted);font-variant-numeric:tabular-nums;width:16px;flex:none}
+#navlist button.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+#navlist button.on .n{color:var(--accent)}
+#navlist button:hover:not(.on){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.navfoot{margin-top:auto;font-size:12px;color:var(--muted);padding:0 8px}
+main{padding:28px 36px 90px;max-width:1200px;width:100%}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:820px}
+h2{font-size:18px;margin:26px 0 10px}
+h3{font-size:15px;margin:0 0 10px}
+p{margin:0 0 10px;max-width:860px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g-wide{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+@media (max-width:1050px){.grid2,.grid3,.g-wide{grid-template-columns:1fr}body{grid-template-columns:1fr}#nav{position:static;height:auto}}
+code,.mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.87em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{background:var(--code-bg);padding:12px 14px;border-radius:8px;overflow:auto;font-size:12.5px;line-height:1.5;margin:8px 0}
+pre code{background:none;padding:0;font-size:inherit}
+.btn{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{font-size:12.5px;padding:3px 9px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer}
+select,input[type=text],input[type=number]{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+input[type=text].hex{font-family:"SF Mono",ui-monospace,Menlo,monospace;width:110px}
+input:disabled,select:disabled{opacity:.55}
+.callout{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel));padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.warn{border-color:var(--clash);background:color-mix(in srgb,var(--clash) 8%,var(--panel))}
+.callout.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--panel))}
+.callout.dma{border-color:var(--dma);background:color-mix(in srgb,var(--dma) 8%,var(--panel))}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column;min-width:90px}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t td,table.t th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.t th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid currentColor;line-height:1.5}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:900px){.steps3{grid-template-columns:1fr}}
+.step3{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.step3 .k{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+canvas{display:block;width:100%}
+svg text{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.log{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;background:var(--code-bg);border-radius:8px;padding:8px 10px;height:170px;overflow:auto;white-space:pre-wrap}
+.log .e-irq{color:var(--irq)} .log .e-err{color:var(--clash)} .log .e-ok{color:var(--ok)} .log .e-dma{color:var(--dma)}
+.kbd{font-family:"SF Mono",ui-monospace,monospace;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px}
+.next{margin-top:26px;display:flex;justify-content:flex-end}
+.flag{display:inline-block;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted);margin:0 4px 4px 0}
+.flag.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.flag.on.err{background:var(--clash);border-color:var(--clash)}
+.flag.on.idle{background:var(--muted);border-color:var(--muted)}
+.mem{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.75;overflow-x:auto;white-space:nowrap}
+.mem .a{color:var(--muted);margin-right:8px}
+.mem i{font-style:normal;display:inline-block;width:2.3em;text-align:center;border-radius:3px}
+.mem i.rng{background:color-mix(in srgb,var(--flash) 13%,transparent)}
+.mem i.wr{background:color-mix(in srgb,var(--dma) 30%,transparent)}
+.mem i.new{background:var(--dma);color:#fff}
+.mem i.rd{outline:2px solid var(--dma);outline-offset:-1px}
+.mem i.z{opacity:.45}
+table.regs td{padding:6px 6px;font-size:13px}
+table.regs td:first-child{white-space:nowrap}
+table.regs .hexv{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px;white-space:nowrap}
+table.regs .hexv.chg{color:var(--dma);font-weight:700}
+.fld{display:inline-flex;align-items:center;gap:4px;margin:0 10px 4px 0;font-size:12.5px}
+.fld>span{color:var(--muted);font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px}
+.term{font-family:"SF Mono",ui-monospace,Menlo,monospace;background:#0f1410;color:#7cf09a;border-radius:8px;padding:10px 12px;min-height:64px;white-space:pre-wrap;font-size:13px}
+.led{width:26px;height:26px;border-radius:50%;background:#2a3a2a;border:2px solid var(--line);display:inline-block;vertical-align:middle;transition:background .08s}
+.led.on{background:#39e26b;box-shadow:0 0 14px #39e26b}
+.chain{display:flex;flex-direction:column;gap:0}
+.cstep{display:grid;grid-template-columns:130px 1fr;gap:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel);transition:all .2s;opacity:.55}
+.cstep.act{opacity:1;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.cstep.done{opacity:1;border-color:color-mix(in srgb,var(--ok) 60%,var(--line))}
+.cstep.bad{opacity:1;border-color:var(--clash);box-shadow:0 0 0 3px color-mix(in srgb,var(--clash) 22%,transparent)}
+.cstep .lane{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.cstep .where{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--muted)}
+.carrow{height:18px;margin-left:64px;border-left:2px solid var(--line)}
+.cbad{margin-top:8px;color:var(--clash);font-size:13.5px}
+</style>
+</head>
+<body>
+<aside id="nav">
+  <div class="brand"><div class="logo">DMA</div><div><b>DMA Lab</b><small>STM32H533 · GPDMA</small></div></div>
+  <div id="navlist"></div>
+  <div class="navfoot">A simulator for learning. It never talks to your board.<br>Keys: <span class="kbd">←</span> <span class="kbd">→</span> change module.</div>
+</aside>
+<main id="main"></main>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const hex = (v, w = 8) => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(w, '0');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+const MODULES = [];
+let cleanups = [];
+function onCleanup(f) { cleanups.push(f); }
+function mod(id, title, sub, render) { MODULES.push({ id, title, sub, render }); }
+
+/* rAF-driven ticker: rate() steps per second; step() returns false to stop; draw() once per frame */
+function ticker(step, rate, draw) {
+  let acc = 0, last = performance.now(), running = false, raf;
+  const frame = t => {
+    const dt = Math.min(100, t - last); last = t;
+    if (running) {
+      acc += dt * rate() / 1000;
+      let n = Math.floor(acc); acc -= n; n = Math.min(n, 400);
+      for (let i = 0; i < n; i++) if (step() === false) { running = false; acc = 0; onStop && onStop(); break; }
+      draw();
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  let onStop = null;
+  raf = requestAnimationFrame(frame);
+  onCleanup(() => cancelAnimationFrame(raf));
+  return {
+    start() { running = true; last = performance.now(); },
+    stop() { running = false; },
+    get running() { return running; },
+    set onStop(f) { onStop = f; }
+  };
+}
+function setupCanvas(cv, h) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 800;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function nextBtn(el) {
+  const i = cur;
+  if (i + 1 >= MODULES.length) return;
+  const d = document.createElement('div'); d.className = 'next';
+  d.innerHTML = `<button class="btn primary">Next: ${esc(MODULES[i + 1].title)} →</button>`;
+  d.firstChild.onclick = () => show(i + 1);
+  el.appendChild(d);
+}
+
+/* =========================================================
+   0. Big picture
+   ========================================================= */
+mod('overview', 'Big picture', 'What DMA is and where it sits on the chip', el => {
+  el.innerHTML = `
+  <h1>DMA: the big picture</h1>
+  <p class="sub">Your STM32H533 has <b>one CPU core</b> but <b>several bus masters</b>: blocks of hardware that can read and write memory on their own. The CPU is one of them. <b>GPDMA1</b> and <b>GPDMA2</b> are two more.</p>
+
+  <div class="card">
+    <svg viewBox="0 0 900 330" style="width:100%;height:auto">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--muted)"/></marker></defs>
+      <text x="20" y="24" style="fill:var(--muted);font-size:12px;font-weight:600;letter-spacing:.06em">BUS MASTERS (can start a read or write)</text>
+      <rect x="20" y="36" width="250" height="70" rx="10" style="fill:color-mix(in srgb,var(--cpu) 14%,var(--panel));stroke:var(--cpu);stroke-width:1.5"/>
+      <text x="145" y="64" text-anchor="middle" style="fill:var(--cpu);font-weight:700;font-size:16px">Cortex-M33 CPU</text>
+      <text x="145" y="86" text-anchor="middle" style="fill:var(--muted);font-size:12.5px">runs your code · 250 MHz</text>
+      <rect x="320" y="36" width="250" height="70" rx="10" style="fill:color-mix(in srgb,var(--dma) 14%,var(--panel));stroke:var(--dma);stroke-width:1.5"/>
+      <text x="445" y="64" text-anchor="middle" style="fill:var(--dma);font-weight:700;font-size:16px">GPDMA1</text>
+      <text x="445" y="86" text-anchor="middle" style="fill:var(--muted);font-size:12.5px">8 channels · runs no code</text>
+      <rect x="620" y="36" width="250" height="70" rx="10" style="fill:color-mix(in srgb,var(--dma) 8%,var(--panel));stroke:var(--dma);stroke-width:1.5;stroke-dasharray:5 4"/>
+      <text x="745" y="64" text-anchor="middle" style="fill:var(--dma);font-weight:700;font-size:16px">GPDMA2</text>
+      <text x="745" y="86" text-anchor="middle" style="fill:var(--muted);font-size:12.5px">8 more channels</text>
+      <line x1="145" y1="106" x2="145" y2="146" style="stroke:var(--cpu);stroke-width:3"/>
+      <line x1="445" y1="106" x2="445" y2="146" style="stroke:var(--dma);stroke-width:3"/>
+      <line x1="745" y1="106" x2="745" y2="146" style="stroke:var(--dma);stroke-width:3;stroke-dasharray:5 4"/>
+      <rect x="20" y="146" width="850" height="46" rx="8" style="fill:var(--code-bg);stroke:var(--line)"/>
+      <text x="445" y="167" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:14px">Bus matrix: a switch, not a single wire</text>
+      <text x="445" y="184" text-anchor="middle" style="fill:var(--muted);font-size:12px">Different masters can use different memories in the same clock cycle</text>
+      <g style="font-size:13px">
+        ${[['Flash','512 KB','flash',20],['SRAM1','128 KB','sram',195],['SRAM2','80 KB','sram',370],['SRAM3','64 KB','sram',545],['Peripherals','UART, ADC, SPI, GPIO…','periph',720]].map(([n,s,c,x])=>`
+        <line x1="${x+75}" y1="192" x2="${x+75}" y2="232" style="stroke:var(--muted);stroke-width:2"/>
+        <rect x="${x}" y="232" width="150" height="62" rx="9" style="fill:color-mix(in srgb,var(--${c}) 13%,var(--panel));stroke:var(--${c});stroke-width:1.5"/>
+        <text x="${x+75}" y="258" text-anchor="middle" style="fill:var(--${c});font-weight:700">${n}</text>
+        <text x="${x+75}" y="278" text-anchor="middle" style="fill:var(--muted);font-size:11.5px">${s}</text>`).join('')}
+      </g>
+      <text x="20" y="320" style="fill:var(--muted);font-size:12px;font-weight:600;letter-spacing:.06em">BUS SLAVES (respond to reads and writes)</text>
+    </svg>
+  </div>
+
+  <h2>A DMA transfer in three steps</h2>
+  <div class="steps3">
+    <div class="step3"><div class="k" style="color:var(--cpu)">1 · CPU sets it up</div>
+      <p class="small">The CPU writes about six registers of one channel: <b>source</b> address, <b>destination</b> address, number of <b>bytes</b>, data width, and <b>what paces it</b> (software, or a peripheral's request). Then it sets <code>EN</code>. This takes about a microsecond.</p></div>
+    <div class="step3"><div class="k" style="color:var(--dma)">2 · DMA moves the data</div>
+      <p class="small">The channel reads from the source and writes to the destination, again and again, by itself. Meanwhile the CPU is <b>free</b> to run anything else. Neither one is waiting for the other.</p></div>
+    <div class="step3"><div class="k" style="color:var(--irq)">3 · DMA rings the bell</div>
+      <p class="small">When the count reaches 0 it sets <code>TCF</code> (transfer complete flag). If enabled, this raises interrupt <b>27</b> → vector entry 43 → <code>GPDMA1_Channel0_IRQHandler</code> → your callback. This is the same vector-table path you learned in BootLab.</p></div>
+  </div>
+
+  <div class="callout dma" style="margin-top:18px"><b>“There's only one core, so DMA must block it, right?”</b> No. The DMA is not software, so it doesn't need the core. The only interaction is at the <b>bus</b>: if the CPU and the DMA try to access the <i>same</i> memory in the <i>same</i> clock cycle, an arbiter makes one wait a cycle. That's a stall of a few nanoseconds, not blocking. The “Does DMA block the CPU?” module lets you watch this happen, and “How DMA moves data” shows what the DMA physically does.</div>
+
+  <div class="callout"><b>Analogy.</b> The CPU is a chef and the DMA is a kitchen porter. The chef says: “carry these 32 boxes from the truck (Flash) to the shelf (SRAM), and ring the bell when you're done.” Then the chef keeps cooking. They only slow each other down when both reach for the same doorway at once.</div>
+
+  <h2>Vocabulary you'll meet in every module</h2>
+  <div class="card"><table class="t">
+    <tr><th style="width:190px">Term</th><th>Meaning</th><th style="width:220px">Where on the H533</th></tr>
+    <tr><td><b>Channel</b></td><td>One independent transfer engine. Each one has its own registers, flags and interrupt.</td><td><code>GPDMA1_Channel0</code> … <code>Channel7</code></td></tr>
+    <tr><td><b>Source / destination</b></td><td>Addresses to read from and write to. They can be memory or a peripheral register.</td><td><code>CSAR</code>, <code>CDAR</code></td></tr>
+    <tr><td><b>Block size</b></td><td>How much to move. <b>Counted in bytes</b> on the H5, whatever the data width.</td><td><code>CBR1.BNDT</code></td></tr>
+    <tr><td><b>Data width</b></td><td>Size of each read and write: byte, half-word (16-bit) or word (32-bit).</td><td><code>CTR1.SDW_LOG2 / DDW_LOG2</code></td></tr>
+    <tr><td><b>Increment</b></td><td>Whether the address advances after each item. Memory: yes. A peripheral data register: no.</td><td><code>CTR1.SINC / DINC</code></td></tr>
+    <tr><td><b>Request</b></td><td>Which peripheral paces the transfer by saying “ready for one more”. For example, the UART says it when its TX register is empty.</td><td><code>CTR2.REQSEL</code>: USART2_TX = 24</td></tr>
+    <tr><td><b>Software request</b></td><td>No pacing: go as fast as possible. Used for memory-to-memory copies.</td><td><code>CTR2.SWREQ = 1</code></td></tr>
+    <tr><td><b>Flags</b></td><td>Half transfer (HT), transfer complete (TC), and errors (DTE = bus error, USE = bad settings).</td><td><code>CSR</code>, cleared via <code>CFCR</code></td></tr>
+    <tr><td><b>Linked list</b></td><td>When a block ends, the DMA loads its next settings from a “node” in RAM by itself. On the H5 this is also how <b>circular</b> mode works.</td><td><code>CLBAR</code>, <code>CLLR</code></td></tr>
+  </table></div>
+
+  <h2>What you already know from BootLab that applies here</h2>
+  <div class="card"><table class="t">
+    <tr><td style="width:220px"><b>Vector table</b></td><td><code>GPDMA1_Channel0_IRQn = 27</code> → vector entry 16 + 27 = <b>43</b> → at <code>0x080000AC</code> in flash.</td></tr>
+    <tr><td><b>Weak vs strong</b></td><td><code>GPDMA1_Channel0_IRQHandler</code> is a weak alias of <code>Default_Handler</code> in <code>startup_stm32h533xx.s</code>. Your strong version in <code>stm32h5xx_it.c</code> replaces it, but only if the name is spelled exactly right.</td></tr>
+    <tr><td><b>Function pointers</b></td><td>The DMA HAL calls <i>you</i> through <code>hdma-&gt;XferCpltCallback</code>, a pointer. The UART HAL then calls the <code>__weak HAL_UART_TxCpltCallback</code>, which is linked by name.</td></tr>
+    <tr><td><b>.data / .bss / .rodata</b></td><td>DMA buffers are just arrays at addresses. <code>const</code> data in flash can be a source. A buffer on the <b>stack</b> is a classic bug (see the Bug clinic).</td></tr>
+  </table></div>`;
+});
+
+/* =========================================================
+   1b. How DMA moves data (bus signals, no CPU)
+   ========================================================= */
+mod('inside', 'How DMA moves data', 'Bus signals, no CPU required', el => {
+  const SRCA = 0x08003000, DSTA = 0x20000040, CODE = 0x08000400;
+  const VALS = [0x01020304, 0x05060708, 0x090A0B0C, 0x0D0E0F10];
+  const INSTR = ['LDR  r3, [r1], #4', 'STR  r3, [r2], #4', 'SUBS r0, r0, #4', 'BNE  loop'];
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  function buildDMA() {
+    const S = [], m = { csar: SRCA, cdar: DSTA, bndt: 16, fifo: null, state: 'IDLE', en: 1, tcf: 0, hl: [] }, dst = [null, null, null, null], st = { instr: 0, fetch: 0, data: 0 };
+    const push = (bus, mem, text) => S.push(clone({ m, bus, mem, dst, st, text }));
+    push({}, {}, 'The CPU has already written <code>CSAR</code>, <code>CDAR</code> and <code>BNDT</code> and set <code>EN = 1</code>. From here on <b>no instruction runs</b>. The channel\'s little state machine takes over. Press <b>Step</b>.');
+    VALS.forEach((v, k) => {
+      const w = k ? `Word ${k + 1}. ` : '';
+      m.state = 'READ'; m.hl = ['csar']; st.data++;
+      push({ addr: m.csar, ctl: 'READ · 32-bit', drv: 'dma' }, { flash: 'd' + k }, w + `<b>Address phase (read).</b> The channel connects <code>CSAR</code> (${hex(m.csar)}) to the address lines and signals READ, 32 bits. Nothing was fetched or decoded to decide this: the state machine is simply in its READ state, and CSAR is wired to the address lines in that state.`);
+      m.fifo = v; m.hl = ['fifo'];
+      push({ addr: m.csar, ctl: 'READ · 32-bit', data: v, ddir: 'in', drv: 'dma', dsrc: 'flash' }, { flash: 'd' + k }, w + `<b>Data phase.</b> Flash puts ${hex(v)} on the data lines, and the channel latches it into its <b>FIFO</b> (a small internal buffer). Flash only saw an address and “read”. It has no way of knowing that a DMA asked.`);
+      m.state = 'WRITE'; m.hl = ['cdar']; st.data++;
+      push({ addr: m.cdar, ctl: 'WRITE · 32-bit', drv: 'dma' }, { sram: k }, w + `<b>Address phase (write).</b> Now <code>CDAR</code> (${hex(m.cdar)}) drives the address lines, with WRITE.`);
+      m.hl = ['fifo']; dst[k] = v;
+      push({ addr: m.cdar, ctl: 'WRITE · 32-bit', data: v, ddir: 'out', drv: 'dma' }, { sram: k }, w + `<b>Data phase.</b> The FIFO drives the data lines, and SRAM1 stores ${hex(v)} at ${hex(m.cdar)}.`);
+      m.state = 'UPDATE'; m.csar += 4; m.cdar += 4; m.bndt -= 4; m.hl = ['csar', 'cdar', 'bndt'];
+      push({}, {}, w + `<b>Bookkeeping, in hardware.</b> Two adders add 4 to <code>CSAR</code> and <code>CDAR</code> (increment on, word width), and a counter subtracts 4 from <code>BNDT</code> → ${m.bndt}. A comparator checks <code>BNDT == 0</code>: ${m.bndt ? '<b>no</b>, so the state machine goes back to READ.' : '<b>yes</b>.'}`);
+    });
+    m.state = 'DONE'; m.tcf = 1; m.en = 0; m.hl = ['tcf'];
+    push({ irq: true }, {}, '<b>Done.</b> The comparator saw <code>BNDT == 0</code>, so the hardware sets <code>TCF</code>, clears <code>EN</code>, and raises the channel\'s interrupt line to the NVIC (IRQ 27). This is the first moment the CPU gets involved again. Four words moved, and the instruction counter on the right is still <b>0</b>.');
+    return S;
+  }
+  function buildCPU() {
+    const S = [], m = { pc: CODE, r0: 16, r1: SRCA, r2: DSTA, r3: 0, stage: '-', instr: '-', hl: [] }, dst = [null, null, null, null], st = { instr: 0, fetch: 0, data: 0 };
+    const push = (bus, mem, text) => S.push(clone({ m, bus, mem, dst, st, text }));
+    push({}, {}, 'Now the CPU does the same copy with a loop: <code>r0</code> = bytes left, <code>r1</code> = source, <code>r2</code> = destination. Watch the <b>data</b> transactions: they look exactly like the DMA\'s. Everything else is extra work. <span class="muted">(Simplified: the real M33 prefetches instructions and the ICACHE hides most fetches, but every instruction still has to be executed.)</span>');
+    VALS.forEach((v, k) => {
+      const w = k ? `Word ${k + 1}. ` : '';
+      m.pc = CODE; m.stage = 'FETCH'; m.instr = INSTR[0]; m.hl = ['pc']; st.fetch++;
+      push({ addr: CODE, ctl: 'READ · instruction', data: 'LDR opcode', ddir: 'in', drv: 'cpu', dsrc: 'flash' }, { flash: 'c0' }, w + '<b>Fetch.</b> Before the CPU can move any data, it must read its next instruction from Flash at the address in <code>PC</code>. The DMA never does this.');
+      m.stage = 'DECODE'; m.hl = ['instr'];
+      push({}, {}, w + '<b>Decode.</b> The CPU works out what <code>LDR r3, [r1], #4</code> means: “read the word at r1 into r3, then add 4 to r1”.');
+      m.stage = 'EXECUTE'; m.hl = ['r1']; st.data++;
+      push({ addr: m.r1, ctl: 'READ · 32-bit', drv: 'cpu' }, { flash: 'd' + k }, w + '<b>Execute: address phase.</b> <code>r1</code> drives the address lines with READ. This is <b>the same bus transaction</b> the DMA made with CSAR.');
+      m.r3 = v; m.r1 += 4; m.hl = ['r3', 'r1']; st.instr++;
+      push({ addr: m.r1 - 4, ctl: 'READ · 32-bit', data: v, ddir: 'in', drv: 'cpu', dsrc: 'flash' }, { flash: 'd' + k }, w + `<b>Data phase.</b> Flash returns ${hex(v)}, which lands in <code>r3</code>. The ALU adds 4 to <code>r1</code>.`);
+      m.pc = CODE + 4; m.stage = 'FETCH'; m.instr = INSTR[1]; m.hl = ['pc']; st.fetch++;
+      push({ addr: CODE + 4, ctl: 'READ · instruction', data: 'STR opcode', ddir: 'in', drv: 'cpu', dsrc: 'flash' }, { flash: 'c1' }, w + '<b>Fetch</b> the next instruction: STR.');
+      m.stage = 'EXECUTE'; m.hl = ['r2']; st.data++;
+      push({ addr: m.r2, ctl: 'WRITE · 32-bit', drv: 'cpu' }, { sram: k }, w + '<b>Decode + execute STR: address phase.</b> <code>r2</code> drives the address lines with WRITE, the same as the DMA did with CDAR.');
+      dst[k] = v; m.r2 += 4; m.hl = ['r3', 'r2']; st.instr++;
+      push({ addr: m.r2 - 4, ctl: 'WRITE · 32-bit', data: v, ddir: 'out', drv: 'cpu' }, { sram: k }, w + '<b>Data phase.</b> <code>r3</code> drives the data lines, and SRAM1 stores the word. The ALU adds 4 to <code>r2</code>.');
+      m.pc = CODE + 8; m.stage = 'FETCH + EXECUTE'; m.instr = INSTR[2]; m.r0 -= 4; m.hl = ['pc', 'r0']; st.fetch++; st.instr++;
+      push({ addr: CODE + 8, ctl: 'READ · instruction', data: 'SUBS opcode', ddir: 'in', drv: 'cpu', dsrc: 'flash' }, { flash: 'c2' }, w + `<b>SUBS</b>: fetch it, then r0 −= 4 → ${m.r0}. This is the bookkeeping the DMA does with a hardware counter, here done one instruction at a time.`);
+      m.pc = CODE + 12; m.instr = INSTR[3]; m.hl = ['pc']; st.fetch++; st.instr++;
+      push({ addr: CODE + 12, ctl: 'READ · instruction', data: 'BNE opcode', ddir: 'in', drv: 'cpu', dsrc: 'flash' }, { flash: 'c3' }, w + (m.r0 ? '<b>BNE</b>: r0 ≠ 0, so jump back to <code>loop</code>. The DMA\'s comparator does this for free.' : '<b>BNE</b>: r0 = 0, so fall through. The copy is done.'));
+    });
+    m.stage = 'done'; m.hl = [];
+    push({}, {}, '<b>Done.</b> Compare the counters: the same <b>8 data transactions</b> as the DMA, but the CPU also needed 16 instruction fetches and 16 instructions, and it could do <b>nothing else</b> meanwhile. The memory saw identical reads and writes either way.');
+    return S;
+  }
+  const SEQ = { dma: buildDMA(), cpu: buildCPU() };
+
+  el.innerHTML = `
+  <h1>How DMA moves data</h1>
+  <p class="sub">“Doesn't reading and writing need a CPU?” No. It only needs something that can drive the <b>bus signals</b>. Step through one copy done by the DMA, then the same copy done by the CPU, and compare what appears on the wires.</p>
+  <div class="card">
+    <div class="row">
+      <b>Who copies?</b>
+      <button class="btn" id="m-dma">GPDMA1 channel</button><button class="btn" id="m-cpu">CPU (copy loop)</button>
+      <span style="width:12px"></span>
+      <button id="back" class="btn">◀ Back</button><button id="stp" class="btn primary">Step ▶</button><button id="play" class="btn">▶ Play</button><button id="rs" class="btn">Reset</button>
+      <span class="muted small">step <b id="pos" class="mono"></b></span>
+    </div>
+  </div>
+  <div class="card">
+    <svg id="dp" viewBox="0 0 900 380" style="width:100%;height:auto"></svg>
+    <div class="legend"><span><i class="sw" style="background:var(--dma)"></i>driven by the DMA</span><span><i class="sw" style="background:var(--cpu)"></i>driven by the CPU</span><span><i class="sw" style="background:var(--flash)"></i>/<i class="sw" style="background:var(--sram);margin-left:5px"></i>driven by the memory (read data)</span><span><i class="sw" style="background:color-mix(in srgb,var(--accent) 30%,var(--panel))"></i>register in use this step</span></div>
+  </div>
+  <div class="g-wide">
+    <div class="card"><h3>What's happening</h3><div id="txt" style="min-height:90px"></div></div>
+    <div class="card"><h3>Counters for this copy (4 words)</h3><div class="stats" id="ctr"></div><p class="small muted" style="margin-top:10px">Try both modes. The <b>data</b> column ends at 8 either way.</p></div>
+  </div>
+
+  <h2>What a “read” actually is</h2>
+  <div class="card">
+    <p>At the hardware level, a memory access is just electrical signals on wires. For a read:</p>
+    <ol class="small" style="margin:0 0 10px 18px;padding:0">
+      <li>A master puts an <b>address</b> on the address lines (for example <code>0x08003000</code>).</li>
+      <li>It sets the control lines to say “read, 32 bits”.</li>
+      <li>One or more clock edges later, the memory puts the <b>data</b> on the data lines.</li>
+      <li>The master <b>latches</b> (captures) that data into a register of its own.</li>
+    </ol>
+    <p>A write is the same, except the master also drives the data lines. The memory (the bus <i>slave</i>) <b>has no idea who is asking</b>. It sees an address and read/write and responds. It can't tell the CPU from the DMA.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3 style="color:var(--cpu)">The CPU: one circuit that drives those wires</h3>
+      <p class="small">When the CPU executes <code>LDR r0, [r1]</code>, it fetches the instruction, decodes it, and <b>then</b> produces exactly that bus transaction. Most of the CPU's complexity goes into <i>deciding</i> what to access: fetching and decoding instructions, branching, the ALU. The access itself is the simple part.</p></div>
+    <div class="card"><h3 style="color:var(--dma)">The DMA: a small hardwired circuit that drives the same wires</h3>
+      <p class="small">A channel has no instructions and no program. It's a few registers (<code>CSAR</code>, <code>CDAR</code>, <code>BNDT</code>), a FIFO, two adders, a counter, a comparator and a tiny state machine (READ → WRITE → UPDATE → …), all wired to the bus. Its whole “program” is built into the gates: <i>copy from here to there until the count is zero</i>.</p></div>
+  </div>
+  <div class="card"><h3>You've already met hardware that works without the CPU</h3>
+    <table class="t">
+      <tr><td style="width:160px"><b>SysTick</b></td><td>Counts down every clock and raises an interrupt at zero. No code decrements it.</td></tr>
+      <tr><td><b>UART</b></td><td>Shifts bits out of the pin one at a time by itself. Your code only drops a whole byte into <code>TDR</code>.</td></tr>
+      <tr><td><b>USB peripheral</b></td><td>Receives whole packets into its packet memory by itself, which you saw in your CDC project.</td></tr>
+      <tr><td><b>GPDMA</b></td><td>The same kind of hardware, with one big difference: it's a <b>bus master</b>. It can <i>start</i> bus transactions, while SysTick and the UART can only <i>respond</i> to them.</td></tr>
+    </table>
+  </div>
+  <div class="card"><h3>The trade-off</h3>
+    <table class="t"><tr><th></th><th>CPU</th><th>DMA channel</th></tr>
+      <tr><td>Can do</td><td>Anything</td><td>Copy (plus byte swapping, padding, linked lists)</td></tr>
+      <tr><td>Needs instructions?</td><td>Yes, for every step, including the bookkeeping</td><td>No: the behavior is wired in and configured by registers</td></tr>
+      <tr><td>Cost per word copied</td><td>4 instructions + their fetches</td><td>One read + one write on the bus</td></tr>
+      <tr><td>Its part in a DMA transfer</td><td colspan="2">The CPU writes the channel's registers once, sets <code>EN</code>, and handles the interrupt at the end. That's all.</td></tr>
+    </table>
+  </div>`;
+  nextBtn(el);
+
+  let mode = 'dma', i = 0, timer = null;
+  const ROWH = 34;
+  function reg(x, y, label, val, on, w = 190) {
+    return `<text x="${x}" y="${y + 20}" style="fill:var(--muted);font-size:12.5px;font-weight:600">${label}</text>
+      <rect x="${x + 80}" y="${y}" width="${w}" height="28" rx="6" style="fill:${on ? 'color-mix(in srgb,var(--accent) 30%,var(--panel))' : 'var(--code-bg)'};stroke:${on ? 'var(--accent)' : 'var(--line)'};stroke-width:${on ? 2 : 1}"/>
+      <text x="${x + 90}" y="${y + 19}" style="fill:var(--ink);font-size:12.5px;font-family:ui-monospace,Menlo,monospace">${esc(val)}</text>`;
+  }
+  function render() {
+    const S = SEQ[mode], s = S[i], m = s.m, b = s.bus, hl = new Set(m.hl);
+    const dv = v => v == null ? '—' : typeof v === 'number' ? hex(v) : v;
+    let g = '';
+    // ---- master
+    const mc = mode === 'dma' ? 'dma' : 'cpu';
+    g += `<rect x="8" y="8" width="318" height="364" rx="12" style="fill:color-mix(in srgb,var(--${mc}) 8%,var(--panel));stroke:var(--${mc});stroke-width:1.5"/>
+      <text x="24" y="34" style="fill:var(--${mc});font-weight:700;font-size:16px">${mode === 'dma' ? 'GPDMA1 Channel 0' : 'Cortex-M33 CPU'}</text>
+      <text x="24" y="52" style="fill:var(--muted);font-size:11.5px">${mode === 'dma' ? 'hardwired state machine · runs no instructions' : 'fetches, decodes, executes instructions'}</text>`;
+    if (mode === 'dma') {
+      g += reg(24, 70, 'CSAR', hex(m.csar), hl.has('csar')) + reg(24, 70 + ROWH, 'CDAR', hex(m.cdar), hl.has('cdar')) + reg(24, 70 + 2 * ROWH, 'BNDT', m.bndt + ' bytes', hl.has('bndt')) + reg(24, 70 + 3 * ROWH, 'FIFO', m.fifo == null ? 'empty' : hex(m.fifo), hl.has('fifo'));
+      const upd = m.state === 'UPDATE';
+      g += `<g style="font-size:11px">${[['+4', 'CSAR adder'], ['+4', 'CDAR adder'], ['−4', 'BNDT counter'], ['==0?', 'comparator']].map(([o, t], k) => `
+        <rect x="${24 + k * 74}" y="${218}" width="68" height="40" rx="6" style="fill:${upd ? 'color-mix(in srgb,var(--dma) 25%,var(--panel))' : 'var(--code-bg)'};stroke:${upd ? 'var(--dma)' : 'var(--line)'}"/>
+        <text x="${58 + k * 74}" y="${235}" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-family:ui-monospace,monospace">${o}</text>
+        <text x="${58 + k * 74}" y="${250}" text-anchor="middle" style="fill:var(--muted);font-size:9.5px">${t}</text>`).join('')}</g>`;
+      g += `<text x="24" y="285" style="fill:var(--muted);font-size:12px;font-weight:600">State machine</text>`;
+      ['READ', 'WRITE', 'UPDATE', 'DONE'].forEach((n, k) => {
+        const on = m.state === n;
+        g += `<rect x="${24 + k * 74}" y="294" width="68" height="26" rx="13" style="fill:${on ? 'var(--dma)' : 'var(--code-bg)'};stroke:${on ? 'var(--dma)' : 'var(--line)'}"/><text x="${58 + k * 74}" y="311" text-anchor="middle" style="fill:${on ? '#fff' : 'var(--muted)'};font-size:11px;font-weight:700">${n}</text>`;
+      });
+      g += `<text x="24" y="346" style="fill:var(--muted);font-size:12px">EN</text><text x="48" y="346" style="fill:${m.en ? 'var(--ok)' : 'var(--muted)'};font-weight:700;font-family:ui-monospace,monospace">${m.en}</text>
+        <text x="80" y="346" style="fill:var(--muted);font-size:12px">TCF</text><text x="110" y="346" style="fill:${m.tcf ? 'var(--ok)' : 'var(--muted)'};font-weight:700;font-family:ui-monospace,monospace">${m.tcf}</text>
+        <text x="150" y="346" style="fill:var(--muted);font-size:12px">instructions run:</text><text x="252" y="346" style="fill:var(--ok);font-weight:700">0</text>`;
+      if (b.irq) g += `<path d="M167,372 L167,378" style="stroke:var(--irq)"/><text x="24" y="366" style="fill:var(--irq);font-size:12px;font-weight:700">⚡ interrupt line → NVIC (IRQ 27)</text>`;
+    } else {
+      g += reg(24, 66, 'PC', hex(m.pc), hl.has('pc')) + reg(24, 66 + ROWH, 'Instr', m.instr, hl.has('instr')) + reg(24, 66 + 2 * ROWH, 'Stage', m.stage, false);
+      g += reg(24, 186, 'r0 (left)', m.r0 + ' bytes', hl.has('r0')) + reg(24, 186 + ROWH, 'r1 (src)', hex(m.r1), hl.has('r1')) + reg(24, 186 + 2 * ROWH, 'r2 (dst)', hex(m.r2), hl.has('r2')) + reg(24, 186 + 3 * ROWH, 'r3 (data)', hex(m.r3), hl.has('r3'));
+      g += `<text x="24" y="346" style="fill:var(--muted);font-size:12px">instructions run:</text><text x="130" y="346" style="fill:var(--cpu);font-weight:700">${s.st.instr}</text><text x="150" y="346" style="fill:var(--muted);font-size:11.5px">· CPU busy the whole time</text>`;
+    }
+    // ---- bus wires
+    const drvC = b.drv ? `var(--${b.drv})` : 'var(--line)';
+    const wire = (y, name, val, color, dir, active) => {
+      const c = active ? color : 'var(--line)';
+      const head = dir === 'in' ? `<path d="M338,${y} l12,-7 l0,14z" style="fill:${c}"/>` : `<path d="M592,${y} l-12,-7 l0,14z" style="fill:${c}"/>`;
+      return `<text x="340" y="${y - 30}" style="fill:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em">${name}</text>
+        <line x1="336" y1="${y}" x2="592" y2="${y}" style="stroke:${c};stroke-width:${active ? 5 : 2};${active ? '' : 'stroke-dasharray:5 5'}"/>${active ? head : ''}
+        <rect x="384" y="${y - 22}" width="160" height="22" rx="5" style="fill:var(--panel);stroke:${c}"/>
+        <text x="464" y="${y - 6}" text-anchor="middle" style="fill:${active ? 'var(--ink)' : 'var(--muted)'};font-size:12px;font-family:ui-monospace,Menlo,monospace">${esc(val)}</text>`;
+    };
+    const dataColor = b.ddir === 'in' ? `var(--${b.dsrc || 'flash'})` : drvC;
+    g += wire(110, 'ADDRESS LINES', b.addr != null ? hex(b.addr) : 'idle', drvC, 'out', b.addr != null);
+    g += wire(200, 'CONTROL (read/write, size)', b.ctl || 'idle', drvC, 'out', !!b.ctl);
+    g += wire(290, 'DATA LINES', b.data != null ? dv(b.data) : (b.ctl ? 'waiting…' : 'idle'), dataColor, b.ddir, b.data != null);
+    const who = b.drv ? (b.ddir === 'in' ? `address by ${b.drv.toUpperCase()}, data by memory` : `driven by ${b.drv.toUpperCase()}`) : 'bus idle this step';
+    g += `<text x="464" y="335" text-anchor="middle" style="fill:var(--muted);font-size:11.5px">${who}</text>`;
+    // ---- slaves
+    const row = (x, y, a, v, on, c, dim) => `<rect x="${x}" y="${y}" width="270" height="20" rx="4" style="fill:${on ? `color-mix(in srgb,var(--${c}) 30%,var(--panel))` : 'transparent'};stroke:${on ? `var(--${c})` : 'transparent'}"/>
+      <text x="${x + 8}" y="${y + 14}" style="fill:var(--muted);font-size:11px;font-family:ui-monospace,Menlo,monospace;opacity:${dim ? .5 : 1}">${hex(a)}</text>
+      <text x="${x + 100}" y="${y + 14}" style="fill:var(--ink);font-size:11.5px;font-family:ui-monospace,Menlo,monospace;opacity:${dim ? .5 : 1}">${esc(v)}</text>`;
+    g += `<rect x="604" y="8" width="288" height="226" rx="12" style="fill:color-mix(in srgb,var(--flash) 7%,var(--panel));stroke:var(--flash);stroke-width:1.5"/>
+      <text x="620" y="30" style="fill:var(--flash);font-weight:700;font-size:14px">Flash</text>
+      <text x="620" y="48" style="fill:var(--muted);font-size:10.5px">code (.text)${mode === 'dma' ? ': not touched by the DMA' : ''}</text>`;
+    INSTR.forEach((t, k) => g += row(612, 54 + k * 21, CODE + 4 * k, t, s.mem.flash === 'c' + k, 'flash', mode === 'dma'));
+    g += `<text x="620" y="154" style="fill:var(--muted);font-size:10.5px">aSRC_Const_Buffer (.rodata)</text>`;
+    VALS.forEach((v, k) => g += row(612, 160 + k * 18, SRCA + 4 * k, hex(v), s.mem.flash === 'd' + k, 'flash'));
+    g += `<rect x="604" y="244" width="288" height="128" rx="12" style="fill:color-mix(in srgb,var(--sram) 7%,var(--panel));stroke:var(--sram);stroke-width:1.5"/>
+      <text x="620" y="266" style="fill:var(--sram);font-weight:700;font-size:14px">SRAM1</text><text x="680" y="266" style="fill:var(--muted);font-size:10.5px">aDST_Buffer (.bss)</text>`;
+    s.dst.forEach((v, k) => g += row(612, 276 + k * 22, DSTA + 4 * k, v == null ? '00000000' : hex(v), s.mem.sram === k, 'sram', v == null));
+    $('#dp').innerHTML = g;
+    $('#txt').innerHTML = s.text + (b.addr != null ? `<div class="callout small" style="margin-bottom:0">The memory sees only: <b>${hex(b.addr)}</b>, <b>${b.ctl.split(' ·')[0]}</b>${b.data != null && b.ddir === 'out' ? `, data <b>${dv(b.data)}</b>` : ''}. It cannot tell who is asking.</div>` : '');
+    $('#ctr').innerHTML = [['Instructions executed', s.st.instr, mode === 'dma' ? 'ok' : 'cpu'], ['Instruction fetches', s.st.fetch, mode === 'dma' ? 'ok' : 'cpu'], ['Data reads + writes', s.st.data, 'ink']]
+      .map(([l, v, c]) => `<div class="stat"><b style="color:var(--${c})">${v}</b><span>${l}</span></div>`).join('');
+    $('#pos').textContent = `${i + 1}/${S.length}`;
+    $('#back').disabled = i === 0; $('#stp').disabled = i === S.length - 1;
+    $('#m-dma').className = 'btn' + (mode === 'dma' ? ' primary' : '');
+    $('#m-cpu').className = 'btn' + (mode === 'cpu' ? ' primary' : '');
+  }
+  const stop = () => { clearInterval(timer); timer = null; $('#play').textContent = '▶ Play'; };
+  const setMode = md => { stop(); mode = md; i = 0; render(); };
+  $('#m-dma').onclick = () => setMode('dma');
+  $('#m-cpu').onclick = () => setMode('cpu');
+  $('#stp').onclick = () => { stop(); if (i < SEQ[mode].length - 1) { i++; render(); } };
+  $('#back').onclick = () => { stop(); if (i > 0) { i--; render(); } };
+  $('#rs').onclick = () => { stop(); i = 0; render(); };
+  $('#play').onclick = () => {
+    if (timer) return stop();
+    if (i >= SEQ[mode].length - 1) i = 0;
+    $('#play').textContent = '❚❚ Pause';
+    timer = setInterval(() => { if (i < SEQ[mode].length - 1) { i++; render(); } else stop(); }, 1400);
+  };
+  onCleanup(() => clearInterval(timer));
+  render();
+});
+
+/* =========================================================
+   1. Bus matrix simulator
+   ========================================================= */
+mod('bus', 'Does DMA block the CPU?', 'Cycle-by-cycle bus matrix simulator', el => {
+  const SL = ['FLASH', 'SRAM1', 'SRAM2', 'SRAM3', 'PERIPH'];
+  const SCN = {
+    ideal: { name: 'Separate memories (best case)', src: 'SRAM1', dst: 'SRAM2', cdat: 'SRAM3', rate: 30, ic: true,
+      note: 'The DMA copies SRAM1 → SRAM2. The CPU runs from Flash (mostly from the instruction cache) and keeps its variables in SRAM3. They never touch the same memory, so there are <b>zero clashes</b> and the CPU runs at full speed.' },
+    shared: { name: 'CPU variables in the same SRAM', src: 'SRAM1', dst: 'SRAM2', cdat: 'SRAM1', rate: 35, ic: true,
+      note: 'The CPU\'s variables live in SRAM1, which is also the DMA\'s source. Now and then both want SRAM1 in the same cycle. The arbiter alternates, so each loses a cycle occasionally. The CPU still gets most of its speed.' },
+    flash: { name: 'DMA_FLASHToRAM (your example)', src: 'FLASH', dst: 'SRAM1', cdat: 'SRAM3', rate: 30, ic: true,
+      note: 'This is what <code>DMA_FLASHToRAM</code> does: the DMA reads Flash while the CPU executes from Flash. The instruction cache (ICACHE) answers most CPU fetches without touching Flash, so clashes are rare.' },
+    noic: { name: 'Same, but ICACHE off', src: 'FLASH', dst: 'SRAM1', cdat: 'SRAM3', rate: 30, ic: false,
+      note: 'With the ICACHE off, the CPU must fetch from Flash constantly, and so does the DMA. Count the red cells. Both still make progress, just slower. Nothing ever “blocks”.' },
+    worst: { name: 'Worst case: everything in SRAM1', src: 'SRAM1', dst: 'SRAM1', cdat: 'SRAM1', rate: 70, ic: true,
+      note: 'The source, the destination and the CPU\'s data are all in SRAM1, with a data-heavy CPU loop. This is the most contention you can create. Even here the CPU still runs at well over half speed.' }
+  };
+  const WORDS = 64;
+  el.innerHTML = `
+  <h1>Does DMA block the CPU?</h1>
+  <p class="sub">Each step is one clock cycle. The CPU runs its app loop (each cycle it may fetch an instruction or access a variable), while the DMA copies ${WORDS} words (a read, then a write, per word). When both want the <b>same</b> memory in the <b>same</b> cycle, the arbiter lets one through and the other waits a cycle.</p>
+  <div class="card">
+    <div class="row">
+      <b>Scenario</b> <select id="scn">${Object.entries(SCN).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join('')}</select>
+      <button id="play" class="btn primary">▶ Run</button>
+      <button id="step" class="btn">Step 1 cycle</button>
+      <button id="reset" class="btn">Reset</button>
+      <span class="muted small">Speed</span> <input type="range" id="spd" min="1" max="200" value="15"> <span id="spdv" class="small mono"></span>
+    </div>
+    <div class="row small">
+      DMA copies <select id="src">${SL.slice(0, 4).map(s => `<option>${s}</option>`).join('')}</select> →
+      <select id="dst">${SL.slice(1, 4).map(s => `<option>${s}</option>`).join('')}</select>
+      &nbsp; CPU variables in <select id="cdat">${SL.slice(1, 4).map(s => `<option>${s}</option>`).join('')}</select>
+      &nbsp; CPU data accesses <input type="range" id="rate" min="0" max="90" value="30"> <span id="ratev" class="mono"></span>
+      <label class="chk"><input type="checkbox" id="ic"> ICACHE on</label>
+    </div>
+    <div class="callout" id="scnote" style="margin-bottom:0"></div>
+  </div>
+  <div class="g-wide">
+    <div class="card"><h3>Bus matrix: this cycle <span id="cyc" class="muted mono small"></span></h3>
+      <svg id="bus" viewBox="0 0 640 300" style="width:100%;height:auto"></svg>
+      <div class="legend"><span><i class="sw" style="background:var(--cpu)"></i>CPU access</span><span><i class="sw" style="background:var(--dma)"></i>DMA access</span><span><i class="sw" style="background:var(--clash)"></i>clash: loser waits 1 cycle</span><span>dashed = waiting</span></div>
+    </div>
+    <div class="card"><h3>The same copy, done two ways</h3>
+      <p class="small muted">Both runs use the same scenario and the same random sequence. On the left the CPU copies with <code>memcpy</code>. On the right the DMA copies while the CPU keeps running its app.</p>
+      <table class="t" id="cmp"></table>
+      <div id="verdict" class="callout ok" style="display:none"></div>
+    </div>
+  </div>
+  <div class="card"><h3>Timeline: last 100 cycles of the DMA run</h3>
+    <canvas id="tl"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--cpu)"></i>CPU did app work</span><span><i class="sw" style="background:var(--clash)"></i>stalled (lost arbitration)</span><span><i class="sw" style="background:var(--dma)"></i>DMA read</span><span><i class="sw" style="background:color-mix(in srgb,var(--dma) 55%,var(--panel))"></i>DMA write</span><span><i class="sw" style="background:var(--idle)"></i>DMA finished</span></div>
+  </div>
+  <div class="card"><h3>How the real chip differs from this model</h3>
+    <p class="small">This model is simplified on purpose: one access per master per cycle, and every memory answers in one cycle. On the real H533, Flash needs wait states at 250 MHz (which the ICACHE hides), the GPDMA has <b>two master ports</b> (it can read through one and write through the other: <code>CTR1.SAP/DAP</code>), and each SRAM is a separate bus slave, which is why spreading buffers across SRAM1/2/3 helps. The behavior you see here is real: <b>contention costs cycles, never correctness, and never “blocks”</b>.</p>
+  </div>`;
+  nextBtn(el, 1);
+
+  let cfg, A, B;
+  const mk = (mode) => ({ mode, cyc: 0, work: 0, stall: 0, clash: 0, words: 0, phase: 'R', pending: null, step: 0, rr: {}, done: false, doneAt: null, workAtDone: 0, hc: [], hd: [], last: {}, r: rng(12345) });
+  function readCfg() { cfg = { src: $('#src').value, dst: $('#dst').value, cdat: $('#cdat').value, rate: +$('#rate').value / 100, ic: $('#ic').checked }; }
+  function reset() { readCfg(); A = mk('cpu'); B = mk('dma'); draw(); }
+  function appReq(s) {
+    const r = s.r();
+    const fetchP = cfg.ic ? 0.05 : 0.55;
+    if (r < fetchP) return { sl: 'FLASH', k: 'fetch' };
+    if (s.r() < cfg.rate) return { sl: cfg.cdat, k: 'data' };
+    return null;
+  }
+  function stepSim(s) {
+    s.cyc++;
+    let cpu = null, dma = null;
+    const copying = s.mode === 'cpu' && !s.done;
+    if (!s.pending) {
+      if (copying) {
+        // memcpy loop: read word, write word, loop overhead (maybe a fetch)
+        if (s.step === 0) s.pending = { sl: cfg.src, k: 'R' };
+        else if (s.step === 1) s.pending = { sl: cfg.dst, k: 'W' };
+        else s.pending = (s.r() < (cfg.ic ? 0.05 : 0.55)) ? { sl: 'FLASH', k: 'fetch' } : { sl: null, k: 'alu' };
+      } else s.pending = appReq(s) || { sl: null, k: 'alu' };
+    }
+    cpu = s.pending;
+    if (s.mode === 'dma' && !s.done) dma = { sl: s.phase === 'R' ? cfg.src : cfg.dst, k: s.phase };
+    let cpuOK = true, dmaOK = true, clash = false;
+    if (cpu.sl && dma && cpu.sl === dma.sl) {
+      clash = true; s.clash++;
+      const prev = s.rr[cpu.sl] || 'dma';
+      if (prev === 'dma') { dmaOK = false; s.rr[cpu.sl] = 'cpu'; } else { cpuOK = false; s.rr[cpu.sl] = 'dma'; }
+    }
+    s.last = { cpu, dma, cpuOK, dmaOK, clash };
+    // CPU
+    if (cpuOK) {
+      s.pending = null;
+      if (copying) {
+        s.hc.push('copy');
+        s.step = (s.step + 1) % 3;
+        if (s.step === 0) { s.words++; if (s.words >= WORDS) { s.done = true; s.doneAt = s.cyc; s.workAtDone = s.work; } }
+      } else { s.work++; s.hc.push('run'); }
+    } else { s.stall++; s.hc.push('stall'); }
+    // DMA
+    if (dma) {
+      if (dmaOK) {
+        s.hd.push(s.phase);
+        if (s.phase === 'R') s.phase = 'W';
+        else { s.phase = 'R'; s.words++; if (s.words >= WORDS) { s.done = true; s.doneAt = s.cyc; s.workAtDone = s.work; } }
+      } else s.hd.push('stall');
+    } else s.hd.push(s.mode === 'dma' ? 'done' : 'none');
+    if (s.hc.length > 100) s.hc.shift();
+    if (s.hd.length > 100) s.hd.shift();
+  }
+  function stepBoth() {
+    stepSim(A); stepSim(B);
+    if (A.done && B.done && A.cyc > Math.max(A.doneAt, B.doneAt) + 30) return false;
+  }
+  function drawBus() {
+    const s = B, L = s.last;
+    const sx = i => 12 + i * 125, SW = 116;
+    const mx = { cpu: 170, dma: 470 };
+    const slaveX = n => sx(SL.indexOf(n)) + SW / 2;
+    const col = { FLASH: 'flash', SRAM1: 'sram', SRAM2: 'sram', SRAM3: 'sram', PERIPH: 'periph' };
+    let svg = '';
+    const line = (who, req, ok) => {
+      if (!req || !req.sl) return '';
+      const x1 = mx[who], x2 = slaveX(req.sl);
+      const c = who === 'cpu' ? 'var(--cpu)' : 'var(--dma)';
+      return `<path d="M${x1},74 C${x1},160 ${x2},150 ${x2},228" style="fill:none;stroke:${ok ? c : 'var(--clash)'};stroke-width:${ok ? 4 : 3};${ok ? '' : 'stroke-dasharray:6 5'}"/>
+        <text x="${(x1 + x2) / 2 + (who === 'cpu' ? -30 : 30)}" y="${who === 'cpu' ? 136 : 168}" text-anchor="middle" style="fill:${ok ? c : 'var(--clash)'};font-size:11.5px;font-weight:600">${who === 'cpu' ? (req.k === 'fetch' ? 'fetch' : req.k === 'R' ? 'read' : req.k === 'W' ? 'write' : 'data') : (req.k === 'R' ? 'read' : 'write')}${ok ? '' : ' (waits)'}</text>`;
+    };
+    svg += `<rect x="10" y="112" width="620" height="76" rx="8" style="fill:var(--code-bg);stroke:var(--line)"/><text x="620" y="128" text-anchor="end" style="fill:var(--muted);font-size:11px">bus matrix</text>`;
+    svg += line('cpu', L.cpu, L.cpuOK) + line('dma', L.dma, L.dmaOK);
+    const box = (x, label, sub, c, active) => `<rect x="${x - 95}" y="14" width="190" height="60" rx="10" style="fill:color-mix(in srgb,var(--${c}) ${active ? 22 : 9}%,var(--panel));stroke:var(--${c});stroke-width:${active ? 2.5 : 1.2}"/><text x="${x}" y="40" text-anchor="middle" style="fill:var(--${c});font-weight:700;font-size:15px">${label}</text><text x="${x}" y="60" text-anchor="middle" style="fill:var(--muted);font-size:11.5px">${sub}</text>`;
+    const cpuSub = !L.cpu ? 'ready' : !L.cpu.sl ? 'internal ALU work' : L.cpuOK ? 'access granted' : 'stalled 1 cycle';
+    const dmaSub = s.done ? `done: ${WORDS}/${WORDS} words` : !L.dma ? 'ready' : `${s.words}/${WORDS} words${L.dmaOK ? '' : ' · stalled'}`;
+    svg += box(mx.cpu, 'CPU', cpuSub, L.cpuOK === false ? 'clash' : 'cpu', true) + box(mx.dma, 'GPDMA1 ch0', dmaSub, L.dmaOK === false ? 'clash' : 'dma', !s.done);
+    SL.forEach((n, i) => {
+      const x = sx(i), users = [L.cpu && L.cpu.sl === n, L.dma && L.dma.sl === n];
+      const clash = L.clash && L.cpu.sl === n;
+      const c = clash ? 'clash' : col[n];
+      const tags = [n === cfg.src && 'DMA src', n === cfg.dst && 'DMA dst', n === cfg.cdat && 'CPU vars', n === 'FLASH' && 'CPU code'].filter(Boolean).join(' · ');
+      svg += `<rect x="${x}" y="228" width="${SW}" height="58" rx="9" style="fill:color-mix(in srgb,var(--${c}) ${users[0] || users[1] ? 24 : 9}%,var(--panel));stroke:var(--${c});stroke-width:${clash ? 3 : 1.3}"/>
+        <text x="${x + SW / 2}" y="252" text-anchor="middle" style="fill:var(--${c});font-weight:700;font-size:13.5px">${n}${clash ? ' ⚡' : ''}</text>
+        <text x="${x + SW / 2}" y="272" text-anchor="middle" style="fill:var(--muted);font-size:10px">${tags}</text>`;
+    });
+    $('#bus').innerHTML = svg;
+    $('#cyc').textContent = `cycle ${s.cyc}`;
+  }
+  function drawTL() {
+    const cv = $('#tl'); const { ctx, w } = setupCanvas(cv, 74);
+    const lab = 78, cw = (w - lab) / 100;
+    ctx.clearRect(0, 0, w, 74);
+    ctx.fillStyle = css('muted'); ctx.font = '12px -apple-system,system-ui,sans-serif';
+    ctx.fillText('CPU', 6, 24); ctx.fillText('GPDMA1', 6, 58);
+    const C = { run: css('cpu'), stall: css('clash'), copy: css('flash'), R: css('dma'), W: css('dma'), done: css('idle'), none: css('idle') };
+    B.hc.forEach((k, i) => { ctx.fillStyle = C[k]; ctx.fillRect(lab + i * cw, 10, Math.max(1, cw - 1), 22); });
+    B.hd.forEach((k, i) => { ctx.globalAlpha = k === 'W' ? 0.55 : 1; ctx.fillStyle = C[k]; ctx.fillRect(lab + i * cw, 44, Math.max(1, cw - 1), 22); ctx.globalAlpha = 1; });
+  }
+  function drawCmp() {
+    const r = (s) => {
+      const copyCycles = s.done ? s.doneAt : s.cyc;
+      const workDuring = s.done ? s.workAtDone : s.work;
+      return { copyCycles, workDuring, pct: copyCycles ? Math.round(100 * workDuring / copyCycles) : 0 };
+    };
+    const a = r(A), b = r(B);
+    $('#cmp').innerHTML = `<tr><th></th><th class="num">CPU copies (memcpy)</th><th class="num">DMA copies</th></tr>
+      <tr><td>Words copied</td><td class="num">${A.words}/${WORDS}</td><td class="num">${B.words}/${WORDS}</td></tr>
+      <tr><td>Copy finished at cycle</td><td class="num">${A.done ? A.doneAt : '…'}</td><td class="num">${B.done ? B.doneAt : '…'}</td></tr>
+      <tr><td><b>App work done while copying</b></td><td class="num"><b>${a.workDuring}</b></td><td class="num"><b style="color:var(--ok)">${b.workDuring}</b></td></tr>
+      <tr><td>CPU speed during the copy</td><td class="num">${a.pct}%</td><td class="num">${b.pct}%</td></tr>
+      <tr><td>CPU cycles lost to clashes</td><td class="num">${A.stall}</td><td class="num">${B.stall}</td></tr>
+      <tr><td>Clashes</td><td class="num">${A.clash}</td><td class="num">${B.clash}</td></tr>`;
+    const v = $('#verdict');
+    if (A.done && B.done) {
+      v.style.display = '';
+      v.innerHTML = `With <code>memcpy</code> the CPU did <b>0</b> app work for ${A.doneAt} cycles: it <i>was</i> the copier. With DMA the copy took ${B.doneAt} cycles and the CPU kept running at <b>${b.pct}%</b> speed the whole time${B.stall ? `, losing only ${B.stall} cycles to clashes` : ' with no clashes at all'}. That is the whole point of DMA.`;
+    } else v.style.display = 'none';
+  }
+  function draw() { drawBus(); drawTL(); drawCmp(); }
+  const tk = ticker(stepBoth, () => +$('#spd').value, draw);
+  tk.onStop = () => { $('#play').textContent = '▶ Run'; };
+  function applyScn() {
+    const s = SCN[$('#scn').value];
+    $('#src').value = s.src; $('#dst').value = s.dst; $('#cdat').value = s.cdat; $('#rate').value = s.rate; $('#ic').checked = s.ic;
+    $('#scnote').innerHTML = s.note; $('#ratev').textContent = s.rate + '%';
+    tk.stop(); $('#play').textContent = '▶ Run'; reset();
+  }
+  $('#scn').onchange = applyScn;
+  ['#src', '#dst', '#cdat', '#ic'].forEach(id => $(id).onchange = () => { $('#scnote').innerHTML = 'Custom setup. Press Run.'; tk.stop(); $('#play').textContent = '▶ Run'; reset(); });
+  $('#rate').oninput = () => { $('#ratev').textContent = $('#rate').value + '%'; readCfg(); };
+  $('#spd').oninput = () => $('#spdv').textContent = $('#spd').value + ' cyc/s';
+  $('#spd').oninput();
+  $('#play').onclick = () => {
+    if (tk.running) { tk.stop(); $('#play').textContent = '▶ Run'; }
+    else { if (A.done && B.done) reset(); tk.start(); $('#play').textContent = '❚❚ Pause'; }
+  };
+  $('#step').onclick = () => { tk.stop(); $('#play').textContent = '▶ Run'; stepBoth(); draw(); };
+  $('#reset').onclick = () => { tk.stop(); $('#play').textContent = '▶ Run'; reset(); };
+  const ro = new ResizeObserver(() => drawTL()); ro.observe($('#tl')); onCleanup(() => ro.disconnect());
+  applyScn();
+});
+
+/* =========================================================
+   2. Polling vs Interrupt vs DMA race
+   ========================================================= */
+mod('race', 'Polling vs IRQ vs DMA', 'Sending a UART message three ways', el => {
+  el.innerHTML = `
+  <h1>Polling vs interrupt vs DMA</h1>
+  <p class="sub">The same message is sent over USART2 (the Nucleo's ST-LINK virtual COM port) three ways. The wire speed is identical in all three, so the message arrives at the same time. What differs is <b>how much CPU time is left over for your app</b>.</p>
+  <div class="card">
+    <div class="row">
+      <b>Baud</b> <select id="baud"><option>9600</option><option selected>115200</option><option>921600</option><option>4000000</option></select>
+      <b>Message</b> <input type="text" id="msg" value="Hello from DMA!" style="width:200px">
+      <span class="muted small">ISR cost (µs)</span> <input type="range" id="isr" min="2" max="40" value="12"> <span id="isrv" class="mono small"></span>
+      <button id="go" class="btn primary">▶ Send</button>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">At 250 MHz, 1 µs = 250 CPU cycles. The default ISR cost of 1.2 µs (about 300 cycles) is a rough figure for HAL's UART interrupt path: exception entry, <code>HAL_UART_IRQHandler</code>, the flag checks, and the return. These are estimates for learning, not measurements.</p>
+  </div>
+  <div class="card" id="lanes"></div>
+  <div class="card"><h3>Read the result</h3><div id="explain"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--cpu)"></i>setup code</span><span><i class="sw" style="background:var(--clash)"></i>spinning, waiting for TXE</span><span><i class="sw" style="background:var(--irq)"></i>in an interrupt handler</span><span><i class="sw" style="background:var(--ok)"></i>free for your app</span><span><i class="sw" style="background:var(--dma)"></i>DMA working (not the CPU)</span></div>
+  </div>
+  <div class="card"><h3>What the UART and the DMA say to each other</h3>
+    <p class="small">With DMA, nobody polls. When the UART's transmit register (<code>TDR</code>) becomes empty, the USART2 raises its <b>DMA request line</b> (number 24, <code>GPDMA1_REQUEST_USART2_TX</code>). The channel sees the request, reads 1 byte from your buffer, writes it to <code>USART2-&gt;TDR</code> (address <code>0x40004428</code>), and decrements <code>BNDT</code>. Then it waits for the next request. The peripheral sets the pace and the DMA does the work. You can watch this handshake in the Register playground with the “USART2 TX” preset.</p>
+  </div>`;
+  nextBtn(el, 2);
+  const LANES = [
+    { id: 'poll', name: 'Polling', code: 'HAL_UART_Transmit(&huart2, buf, n, 100);' },
+    { id: 'irq', name: 'Interrupt', code: 'HAL_UART_Transmit_IT(&huart2, buf, n);' },
+    { id: 'dma', name: 'DMA', code: 'HAL_UART_Transmit_DMA(&huart2, buf, n);' }
+  ];
+  let model, t = 0, anim = false;
+  function build() {
+    const baud = +$('#baud').value, msg = $('#msg').value || ' ', n = msg.length, isr = +$('#isr').value / 10;
+    const byteUs = 10 / baud * 1e6;
+    const lanes = {};
+    // polling
+    { const s = 0.6, segs = [{ a: 0, b: s, k: 'setup' }, { a: s, b: s + n * byteUs, k: 'spin' }];
+      lanes.poll = { segs, start: s, end: s + n * byteUs }; }
+    // interrupt: TXE ISR per byte, last TC ISR
+    { const s = 0.8, segs = [{ a: 0, b: s, k: 'setup' }];
+      for (let i = 1; i < n; i++) segs.push({ a: s + i * byteUs - byteUs * 0.02, b: s + i * byteUs - byteUs * 0.02 + isr, k: 'isr' });
+      segs.push({ a: s + n * byteUs, b: s + n * byteUs + isr, k: 'isr' });
+      lanes.irq = { segs, start: s, end: s + n * byteUs }; }
+    // dma: setup, DMA TC ISR after last byte moved into TDR, UART TC ISR at end
+    { const s = 2.0, segs = [{ a: 0, b: s, k: 'setup' }];
+      segs.push({ a: s + (n - 1) * byteUs, b: s + (n - 1) * byteUs + isr, k: 'isr' });
+      segs.push({ a: s + n * byteUs, b: s + n * byteUs + isr, k: 'isr' });
+      const dmaBeats = []; for (let i = 0; i < n; i++) dmaBeats.push(s + i * byteUs);
+      lanes.dma = { segs, start: s, end: s + n * byteUs, dmaBeats }; }
+    const total = Math.max(...Object.values(lanes).map(l => l.segs[l.segs.length - 1].b)) * 1.02;
+    for (const l of Object.values(lanes)) l.busy = l.segs.reduce((a, s) => a + Math.min(s.b, total) - s.a, 0);
+    model = { baud, msg, n, isr, byteUs, lanes, total };
+  }
+  function laneHTML() {
+    $('#lanes').innerHTML = LANES.map(L => `
+      <div style="margin-bottom:18px">
+        <div class="row" style="justify-content:space-between"><div><b>${L.name}</b> <code>${L.code}</code></div>
+          <div class="small">CPU free: <b id="free-${L.id}" class="mono"></b> · app cycles so far: <b id="app-${L.id}" class="mono"></b></div></div>
+        <canvas id="cv-${L.id}" style="margin-top:6px"></canvas>
+        <div class="row small" style="margin-top:4px"><span class="muted">TX wire →</span><span class="mono" id="wire-${L.id}" style="background:var(--code-bg);padding:2px 8px;border-radius:5px;min-width:220px;white-space:pre"></span></div>
+      </div>`).join('');
+  }
+  function freeUntil(l, T) {
+    let busy = 0; for (const s of l.segs) if (s.a < T) busy += Math.min(s.b, T) - s.a;
+    return Math.max(0, T - busy);
+  }
+  function draw() {
+    const m = model;
+    LANES.forEach(L => {
+      const l = m.lanes[L.id];
+      const { ctx, w } = setupCanvas($('#cv-' + L.id), L.id === 'dma' ? 46 : 28);
+      const X = v => (v / m.total) * w;
+      ctx.fillStyle = css('ok'); ctx.globalAlpha = 0.85; ctx.fillRect(0, 0, w, 24); ctx.globalAlpha = 1;
+      const col = { setup: css('cpu'), spin: css('clash'), isr: css('irq') };
+      l.segs.forEach(s => { ctx.fillStyle = col[s.k]; const x = X(s.a), ww = Math.max(2, X(s.b) - x); ctx.fillRect(x, 0, ww, 24); });
+      if (l.dmaBeats) {
+        ctx.fillStyle = css('dma');
+        l.dmaBeats.forEach(b => ctx.fillRect(X(b), 30, Math.max(2, X(m.byteUs * 0.08)), 12));
+        ctx.fillStyle = css('muted'); ctx.font = '10.5px -apple-system,system-ui,sans-serif';
+        ctx.fillText('DMA: one tiny transfer per UART request', Math.min(X(l.dmaBeats[0]) + 6, w - 230), 40);
+      }
+      // dim the future
+      const px = X(t);
+      ctx.fillStyle = css('panel'); ctx.globalAlpha = 0.72; ctx.fillRect(px, 0, w - px, l.dmaBeats ? 46 : 28); ctx.globalAlpha = 1;
+      ctx.fillStyle = css('ink'); ctx.fillRect(px - 1, 0, 2, l.dmaBeats ? 46 : 28);
+      const sent = clamp(Math.floor((t - l.start) / m.byteUs), 0, m.n);
+      $('#wire-' + L.id).textContent = m.msg.slice(0, sent) + (sent < m.n && t > l.start ? '▌' : '');
+      const free = freeUntil(l, t);
+      $('#free-' + L.id).textContent = (t > 0 ? Math.round(100 * free / t) : 100) + '%';
+      $('#app-' + L.id).textContent = Math.round(free * 250).toLocaleString();
+    });
+    const pf = id => Math.round(100 * (1 - m.lanes[id].busy / m.total));
+    const isrPct = (m.isr / m.byteUs * 100);
+    $('#explain').innerHTML = `
+      <p>At <b>${m.baud.toLocaleString()} baud</b> one byte takes <b>${m.byteUs.toFixed(1)} µs</b> (10 bits: start + 8 data + stop) = <b>${Math.round(m.byteUs * 250).toLocaleString()} CPU cycles</b>. ${m.n} bytes take ${(m.n * m.byteUs / 1000).toFixed(2)} ms whichever method you use.</p>
+      <table class="t" style="max-width:640px"><tr><th>Method</th><th class="num">CPU free</th><th>Why</th></tr>
+      <tr><td>Polling</td><td class="num"><b>${pf('poll')}%</b></td><td>The CPU spins on the TXE flag for the whole message.</td></tr>
+      <tr><td>Interrupt</td><td class="num"><b>${pf('irq')}%</b></td><td>One ISR per byte. Each costs ${m.isr.toFixed(1)} µs = <b>${isrPct.toFixed(1)}%</b> of a byte time.</td></tr>
+      <tr><td>DMA</td><td class="num"><b style="color:var(--ok)">${pf('dma')}%</b></td><td>Setup, then two interrupts in total (DMA done + UART done), whatever the message length.</td></tr></table>
+      <div class="callout ${isrPct > 20 ? 'warn' : ''}">${isrPct > 20
+        ? `<b>Notice:</b> at this baud rate, per-byte interrupts eat ${isrPct.toFixed(0)}% of the CPU. At 4 Mbaud a byte lasts only 2.5 µs, so the ISR barely finishes before the next byte. This is where DMA stops being nice-to-have and becomes <b>necessary</b>.`
+        : `Try <b>4000000</b> baud. Interrupts look cheap at 115200 baud, but their cost grows with speed while the DMA's cost stays the same. Also try a longer message: the DMA cost doesn't grow with length.`}</div>`;
+  }
+  const tk = ticker(() => { t += model.total / 360; if (t >= model.total) { t = model.total; return false; } }, () => 60, draw);
+  tk.onStop = () => { $('#go').textContent = '▶ Send again'; };
+  function go() { build(); t = 0; tk.start(); $('#go').textContent = 'Sending…'; }
+  $('#go').onclick = go;
+  $('#isr').oninput = () => { $('#isrv').textContent = (+$('#isr').value / 10).toFixed(1); build(); t = model.total; draw(); };
+  ['#baud', '#msg'].forEach(id => $(id).onchange = () => { build(); t = model.total; draw(); });
+  $('#isrv').textContent = '1.2';
+  laneHTML(); build(); t = model.total; draw();
+  const ro = new ResizeObserver(() => draw()); ro.observe($('#lanes')); onCleanup(() => ro.disconnect());
+});
+
+/* =========================================================
+   3. Register playground
+   ========================================================= */
+mod('regs', 'Register playground', 'Program GPDMA1 Channel 0 by hand', el => {
+  const CH = 0x40020050;               // GPDMA1_Channel0 base (GPDMA1_BASE + 0x50)
+  const FLASH_SRC = 0x08003000, MSG_ADDR = 0x08003100, DST = 0x20000040, BSRR_TAB = 0x20000200, SIGNED = 0x20000300;
+  const TDR = 0x40004428, BSRR = 0x42020018;
+  const MSG = 'Hello from GPDMA!\r\n';
+  const REGIONS = [
+    { name: 'Flash', a: 0x08000000, s: 0x80000, rd: 1, wr: 0 },
+    { name: 'SRAM', a: 0x20000000, s: 0x44000, rd: 1, wr: 1 },
+    { name: 'USART2', a: 0x40004400, s: 0x400, rd: 1, wr: 1, per: 1 },
+    { name: 'GPIOA', a: 0x42020000, s: 0x400, rd: 1, wr: 1, per: 1 }
+  ];
+  const regionOf = a => REGIONS.find(r => a >= r.a && a < r.a + r.s);
+  const NAMES = { [FLASH_SRC]: 'aSRC_Const_Buffer  (const → .rodata in Flash)', [MSG_ADDR]: 'msg[]  (const char → Flash)', [DST]: 'aDST_Buffer  (.bss in SRAM1)',
+    [BSRR_TAB]: 'led_pattern[]  (SRAM)', [SIGNED]: 'signed_bytes[]  (int8_t, SRAM)', [TDR]: '&USART2->TDR  (UART transmit data register)', [BSRR]: '&GPIOA->BSRR  (GPIO set/reset register)' };
+  const REQS = [{ v: 0, n: 'ADC1', pace: 0 }, { v: 7, n: 'SPI1_TX', pace: 0 }, { v: 24, n: 'USART2_TX', pace: 5 }, { v: 76, n: 'TIM2_UP', pace: 9 }];
+  const W = ['byte', 'half-word', 'word'];
+
+  let clk, nvic, r, mem, term, odr, toggles, start, htDone, reqCnt, waitTicks, lastRead, lastWrite, wAge, tickN, logs, prev, lastIrq;
+  const blankRegs = () => ({ csar: 0, cdar: 0, sdw: 0, sinc: 0, ddw: 0, dinc: 0, pam: 0, reqsel: 0, swreq: 0, bndt: 0, tcie: 0, htie: 0, dteie: 0, useie: 0, prio: 0, en: 0, idlef: 1, tcf: 0, htf: 0, dtef: 0, usef: 0 });
+  function initMem() {
+    mem = new Map(); term = ''; odr = 0; toggles = 0; wAge = new Map();
+    const SRC = []; for (let i = 0; i < 32; i++) SRC.push(((4 * i + 1) << 24 | (4 * i + 2) << 16 | (4 * i + 3) << 8 | (4 * i + 4)) >>> 0);
+    SRC.forEach((v, i) => wr(FLASH_SRC + 4 * i, v, 4, true));
+    [...MSG].forEach((c, i) => mem.set(MSG_ADDR + i, c.charCodeAt(0)));
+    for (let i = 0; i < 8; i++) wr(BSRR_TAB + 4 * i, i % 2 ? (1 << 21) : (1 << 5), 4, true);
+    [0x05, 0xFB, 0x7F, 0x80, 0x01, 0xFF, 0x40, 0xC0].forEach((b, i) => mem.set(SIGNED + i, b));
+  }
+  function rd(a, n) { let v = 0; for (let i = n - 1; i >= 0; i--) v = (v << 8) | (mem.get(a + i) || 0); return v >>> 0; }
+  function wr(a, v, n, raw) {
+    if (!raw) {
+      if (a === TDR) { term += String.fromCharCode(v & 0xFF); return; }
+      if (a === BSRR) { const old = odr; odr = ((odr | (v & 0xFFFF)) & ~(v >>> 16)) & 0xFFFF; if ((old ^ odr) & 0x20) toggles++; return; }
+    }
+    for (let i = 0; i < n; i++) { mem.set(a + i, (v >>> (8 * i)) & 0xFF); if (!raw) wAge.set(a + i, tickN); }
+  }
+  const mask = n => n === 4 ? 0xFFFFFFFF : (1 << (8 * n)) - 1;
+  function convert(v, sb, db, pam) {
+    if (sb === db) return v;
+    if (db > sb) return pam && (v & (1 << (8 * sb - 1))) ? ((v | (mask(db) & ~mask(sb))) >>> 0) : v;
+    return pam ? (v >>> (8 * (sb - db))) & mask(db) : v & mask(db);
+  }
+  const PRE = {
+    f2r: { n: 'DMA_FLASHToRAM: what the HAL writes', clk: 1, nvic: 1, r: { csar: FLASH_SRC, cdar: DST, sdw: 2, ddw: 2, sinc: 1, dinc: 1, swreq: 1, bndt: 128, tcie: 1, dteie: 1, useie: 1 },
+      w: 'This is your example. 32 words = <b>128 bytes</b> in <code>BNDT</code>. Press <b>Set EN</b> and watch <code>CSAR</code>/<code>CDAR</code> advance by 4 and <code>BNDT</code> count down by 4. <code>HTF</code> is set at 64 bytes left and <code>TCF</code> at 0, when the hardware also clears <code>EN</code>.' },
+    words: { n: 'Bug: length given in words (BNDT = 32)', clk: 1, nvic: 1, r: { csar: FLASH_SRC, cdar: DST, sdw: 2, ddw: 2, sinc: 1, dinc: 1, swreq: 1, bndt: 32, tcie: 1, dteie: 1, useie: 1 },
+      w: 'Someone passed <code>BUFFER_SIZE</code> (32) instead of <code>sizeof(aDST_Buffer)</code> (128). On the H5, <code>BNDT</code> is in <b>bytes</b>, so only 8 words are copied and TC still fires happily. No error, just missing data.' },
+    nosinc: { n: 'Bug / trick: source increment off', clk: 1, nvic: 1, r: { csar: FLASH_SRC, cdar: DST, sdw: 2, ddw: 2, sinc: 0, dinc: 1, swreq: 1, bndt: 128, tcie: 1 },
+      w: '<code>SINC = 0</code>: the DMA rereads the same source word every time, so the destination fills with <code>0x01020304</code> 32 times. As a bug this is confusing. On purpose, it is a hardware <b>memset</b>.' },
+    misal: { n: 'Bug: misaligned destination', clk: 1, nvic: 1, r: { csar: FLASH_SRC, cdar: DST + 2, sdw: 2, ddw: 2, sinc: 1, dinc: 1, swreq: 1, bndt: 128, tcie: 1, useie: 1 },
+      w: '<code>CDAR</code> ends in …42, which is not a multiple of 4, but the destination width is a word. The GPDMA refuses: <code>USEF</code> (user setting error) and the channel never starts. Common cause: a <code>uint8_t</code> buffer cast to <code>uint32_t*</code>.' },
+    noclk: { n: 'Bug: GPDMA1 clock not enabled', clk: 0, nvic: 1, r: {},
+      w: 'The clock is off. <b>Try to edit any field</b>: it snaps back to 0, because writes to an unclocked peripheral are lost and reads return 0. That is why <code>MX_GPDMA1_Init()</code> begins with <code>__HAL_RCC_GPDMA1_CLK_ENABLE()</code>. Tick the clock box to fix it.' },
+    nonvic: { n: 'Bug: NVIC line 27 not enabled', clk: 1, nvic: 0, r: { csar: FLASH_SRC, cdar: DST, sdw: 2, ddw: 2, sinc: 1, dinc: 1, swreq: 1, bndt: 128, tcie: 1 },
+      w: 'The copy works perfectly. <code>TCF</code> gets set, <code>TCIE</code> is on, but NVIC line 27 is disabled, so the interrupt stays <b>pending</b> and your callback never runs. In the example, <code>main()</code> would spin forever in <code>while (transferCompleteDetected == 0)</code>.' },
+    uart: { n: 'USART2 TX: peripheral-paced', clk: 1, nvic: 1, r: { csar: MSG_ADDR, cdar: TDR, sdw: 0, ddw: 0, sinc: 1, dinc: 0, reqsel: 24, swreq: 0, bndt: MSG.length, tcie: 1 },
+      w: 'Memory → peripheral. <code>DINC = 0</code> because every byte goes to the same <code>TDR</code> register. <code>SWREQ = 0</code> and <code>REQSEL = 24</code>: the DMA moves one byte only when USART2 says “TDR empty”. Note how much slower <code>BNDT</code> counts down. The UART sets the pace.' },
+    blink: { n: 'TIM2 → GPIO: blink LED with zero CPU', clk: 1, nvic: 1, r: { csar: BSRR_TAB, cdar: BSRR, sdw: 2, ddw: 2, sinc: 1, dinc: 0, reqsel: 76, swreq: 0, bndt: 32, tcie: 1 },
+      w: 'Every TIM2 update event, the DMA writes the next word of <code>led_pattern[]</code> into <code>GPIOA-&gt;BSRR</code>: bit 5 sets PA5 (LED on), bit 21 resets it (off). The CPU could be halted in the debugger and the LED would still blink. On the real board, circular mode would make it blink forever.' },
+    pad: { n: 'Data handling: byte → half-word (zero pad)', clk: 1, nvic: 1, r: { csar: FLASH_SRC, cdar: DST, sdw: 0, ddw: 1, sinc: 1, dinc: 1, pam: 0, swreq: 1, bndt: 16, tcie: 1 },
+      w: 'The source width is a byte and the destination width is a half-word. Each byte is right-aligned and padded with <code>00</code>: <code>04 03 02 01</code> becomes <code>04 00 03 00 02 00 01 00</code>. <code>BNDT</code> counts <b>source</b> bytes (16), so 32 bytes are written.' },
+    sign: { n: 'Data handling: int8 → int16 (sign extend)', clk: 1, nvic: 1, r: { csar: SIGNED, cdar: DST, sdw: 0, ddw: 1, sinc: 1, dinc: 1, pam: 1, swreq: 1, bndt: 8, tcie: 1 },
+      w: '<code>PAM = 1</code> with a wider destination means <b>sign extension</b>: <code>0xFB</code> (−5) becomes <code>0xFFFB</code> (−5 as an int16). <code>0x7F</code> (127) becomes <code>0x007F</code>. The data is converted in flight with no CPU work. See also the <code>DMA_DataHandling</code> example.' },
+    adc: { n: 'Hang: waiting for a request that never comes', clk: 1, nvic: 1, r: { csar: 0x20000000, cdar: DST, sdw: 1, ddw: 1, sinc: 0, dinc: 1, reqsel: 0, swreq: 0, bndt: 32, tcie: 1 },
+      w: 'The channel is armed for ADC1 requests, but the ADC was never started (no <code>HAL_ADC_Start</code>). No request means no transfer. Nothing is wrong with the DMA: it waits patiently, forever, with <code>EN = 1</code>. The CPU is not blocked; it simply never gets a TC.' },
+    buserr: { n: 'Bug: address past the end of SRAM', clk: 1, nvic: 1, r: { csar: FLASH_SRC, cdar: 0x20050000, sdw: 2, ddw: 2, sinc: 1, dinc: 1, swreq: 1, bndt: 128, tcie: 1, dteie: 1 },
+      w: 'The H533 has 272 KB of SRAM (<code>0x20000000–0x20043FFF</code>). <code>0x20050000</code> is not backed by any memory, so the first write fails with a bus error: <code>DTEF</code> (data transfer error) and the channel stops. Usually caused by a wild pointer or a corrupted address.' },
+    fwrite: { n: 'Bug: destination is in Flash', clk: 1, nvic: 1, r: { csar: DST, cdar: 0x08004000, sdw: 2, ddw: 2, sinc: 1, dinc: 1, swreq: 1, bndt: 32, tcie: 1, dteie: 1 },
+      w: 'Source and destination are swapped. Flash cannot be written with plain bus writes: programming needs the FLASH controller\'s unlock and program sequence. In this simulator that is a bus error (<code>DTEF</code>). On the real chip, a stray write to Flash raises an error too.' }
+  };
+
+  el.innerHTML = `
+  <h1>Register playground</h1>
+  <p class="sub">GPDMA1 Channel 0, register by register. Load a preset, or set fields yourself, then press <b>Set EN</b>. The registers update as the hardware would update them. The C code below is regenerated from whatever you set.</p>
+  <div class="card">
+    <div class="row"><b>Preset</b> <select id="pre" style="max-width:420px">${Object.entries(PRE).map(([k, p]) => `<option value="${k}">${p.n}</option>`).join('')}</select>
+      <button id="load" class="btn">Load preset</button></div>
+    <div id="watch" class="callout" style="margin-bottom:0"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">GPDMA1_Channel0 @ ${hex(CH)}</h3></div>
+      <div class="row small" style="margin:8px 0">
+        <label class="chk"><input type="checkbox" id="clk"> RCC: <code>GPDMA1EN</code> (clock)</label>
+        <label class="chk"><input type="checkbox" id="nvic"> NVIC: IRQ 27 enabled</label>
+      </div>
+      <div id="clkwarn" class="callout warn small" style="display:none;margin:6px 0">GPDMA1 clock is <b>off</b>: writes are ignored and every register reads <code>0x00000000</code>.</div>
+      <table class="t regs">
+        <tr><th>Reg</th><th>Value</th><th>Fields</th></tr>
+        <tr><td><b>CSAR</b><div class="muted mono" style="font-size:10.5px">+0x4C</div></td><td class="hexv" id="h-csar"></td><td><input type="text" class="hex" id="f-csar"> <div class="muted small" id="n-csar"></div></td></tr>
+        <tr><td><b>CDAR</b><div class="muted mono" style="font-size:10.5px">+0x50</div></td><td class="hexv" id="h-cdar"></td><td><input type="text" class="hex" id="f-cdar"> <div class="muted small" id="n-cdar"></div></td></tr>
+        <tr><td><b>CTR1</b><div class="muted mono" style="font-size:10.5px">+0x40</div></td><td class="hexv" id="h-ctr1"></td><td>
+          <span class="fld"><span>SDW</span><select id="f-sdw">${W.map((w, i) => `<option value="${i}">${w}</option>`).join('')}</select></span>
+          <label class="fld"><input type="checkbox" id="f-sinc"><span>SINC</span></label>
+          <span class="fld"><span>DDW</span><select id="f-ddw">${W.map((w, i) => `<option value="${i}">${w}</option>`).join('')}</select></span>
+          <label class="fld"><input type="checkbox" id="f-dinc"><span>DINC</span></label>
+          <span class="fld"><span>PAM</span><select id="f-pam"><option value="0">0: right-align / zero-pad</option><option value="1">1: sign-ext / left-align</option></select></span></td></tr>
+        <tr><td><b>CTR2</b><div class="muted mono" style="font-size:10.5px">+0x44</div></td><td class="hexv" id="h-ctr2"></td><td>
+          <span class="fld"><span>REQSEL</span><select id="f-reqsel">${REQS.map(q => `<option value="${q.v}">${q.v}: ${q.n}</option>`).join('')}</select></span>
+          <label class="fld"><input type="checkbox" id="f-swreq"><span>SWREQ</span></label></td></tr>
+        <tr><td><b>CBR1</b><div class="muted mono" style="font-size:10.5px">+0x48</div></td><td class="hexv" id="h-cbr1"></td><td><span class="fld"><span>BNDT (bytes)</span><input type="number" id="f-bndt" min="0" max="65535" style="width:90px"></span></td></tr>
+        <tr><td><b>CCR</b><div class="muted mono" style="font-size:10.5px">+0x14</div></td><td class="hexv" id="h-ccr"></td><td>
+          <label class="fld"><input type="checkbox" id="f-tcie"><span>TCIE</span></label>
+          <label class="fld"><input type="checkbox" id="f-htie"><span>HTIE</span></label>
+          <label class="fld"><input type="checkbox" id="f-dteie"><span>DTEIE</span></label>
+          <label class="fld"><input type="checkbox" id="f-useie"><span>USEIE</span></label>
+          <span class="fld"><span>PRIO</span><select id="f-prio"><option value="0">0 low</option><option value="1">1</option><option value="2">2</option><option value="3">3 high</option></select></span>
+          <span class="fld"><span>EN</span><b id="en-v" class="mono"></b></span></td></tr>
+        <tr><td><b>CSR</b><div class="muted mono" style="font-size:10.5px">+0x10</div></td><td class="hexv" id="h-csr"></td><td id="flags"></td></tr>
+      </table>
+      <div class="row" style="margin-top:12px">
+        <button id="en" class="btn primary">Set EN = 1</button>
+        <button id="run" class="btn">❚❚ Pause</button>
+        <button id="step" class="btn">Step</button>
+        <button id="cfcr" class="btn">Clear flags (CFCR)</button>
+        <button id="rst" class="btn">Reset channel + memory</button>
+      </div>
+      <div class="row small" style="margin-top:8px"><span class="muted">Speed</span><input type="range" id="spd" min="1" max="60" value="8"></div>
+      <p class="small muted" style="margin-top:8px">The config registers are locked while <code>EN = 1</code>, as on the real chip: program them first, then enable.</p>
+    </div>
+    <div>
+      <div class="card"><h3>Source <span class="muted small" id="srclbl"></span></h3><div id="srcv"></div></div>
+      <div class="card"><h3>Destination <span class="muted small" id="dstlbl"></span></h3><div id="dstv"></div></div>
+      <div class="card"><h3>Event log</h3><div class="log" id="log"></div></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Register-level C (what this setup means)</h3><pre><code id="code1"></code></pre></div>
+    <div class="card"><h3>Roughly the same with the HAL</h3><pre><code id="code2"></code></pre></div>
+  </div>`;
+  nextBtn(el, 3);
+
+  const reqOf = v => REQS.find(q => q.v === v) || { n: '?', pace: 0 };
+  function log(cls, t) { logs.push([cls, t]); if (logs.length > 300) logs.shift(); const L = $('#log'); L.innerHTML = logs.map(([c, s]) => `<div class="${c ? 'e-' + c : ''}">${esc(s)}</div>`).join(''); L.scrollTop = 1e9; }
+  const regVals = () => clk ? {
+    csar: r.csar >>> 0, cdar: r.cdar >>> 0,
+    ctr1: (r.sdw | r.sinc << 3 | r.pam << 11 | r.ddw << 16 | r.dinc << 19) >>> 0,
+    ctr2: (r.reqsel | r.swreq << 9) >>> 0,
+    cbr1: r.bndt >>> 0,
+    ccr: (r.en | r.tcie << 8 | r.htie << 9 | r.dteie << 10 | r.useie << 12 | r.prio << 22) >>> 0,
+    csr: (r.idlef | r.tcf << 8 | r.htf << 9 | r.dtef << 10 | r.usef << 12) >>> 0
+  } : { csar: 0, cdar: 0, ctr1: 0, ctr2: 0, cbr1: 0, ccr: 0, csr: 0 };
+
+  function memView(base, hl, cfg) {
+    const b0 = (base & ~0xF) >>> 0; let h = '<div class="mem">';
+    for (let row = 0; row < 8; row++) {
+      const a = b0 + row * 16; h += `<div><span class="a">${hex(a)}</span>`;
+      for (let i = 0; i < 16; i++) {
+        const ad = a + i, v = mem.get(ad) || 0, cls = [];
+        if (hl.rng && ad >= hl.rng[0] && ad < hl.rng[1]) cls.push('rng');
+        if (wAge.has(ad)) cls.push(tickN - wAge.get(ad) < 2 ? 'new' : 'wr');
+        if (hl.cur && ad >= hl.cur.a && ad < hl.cur.a + hl.cur.n) cls.push('rd');
+        if (!v && !wAge.has(ad)) cls.push('z');
+        h += `<i class="${cls.join(' ')}">${v.toString(16).toUpperCase().padStart(2, '0')}</i>`;
+        if (i === 7) h += '&nbsp;';
+      }
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function perView(a) {
+    if (a === TDR) return `<div class="small muted" style="margin-bottom:6px">PuTTY / screen on the ST-LINK virtual COM port would show:</div><div class="term">${esc(term) || '<span style="opacity:.4">(nothing yet)</span>'}${r.en ? '▌' : ''}</div>`;
+    if (a === BSRR) return `<div class="row"><span class="led ${odr & 0x20 ? 'on' : ''}"></span><div class="small">LD2 on PA5 · <code>GPIOA-&gt;ODR = ${hex(odr, 4)}</code> · toggles: <b>${toggles}</b></div></div>`;
+    return `<div class="small muted">Peripheral register at ${hex(a)}</div>`;
+  }
+  function sync() {
+    const v = regVals();
+    ['csar', 'cdar', 'ctr1', 'ctr2', 'cbr1', 'ccr', 'csr'].forEach(k => {
+      const e = $('#h-' + k); e.textContent = hex(v[k]); e.classList.toggle('chg', !!prev && prev[k] !== v[k]);
+    });
+    prev = v;
+    $('#clk').checked = !!clk; $('#nvic').checked = !!nvic;
+    $('#clkwarn').style.display = clk ? 'none' : '';
+    const shown = clk ? r : blankRegs();
+    const lock = !!r.en;
+    $('#f-csar').value = hex(shown.csar); $('#f-cdar').value = hex(shown.cdar);
+    $('#n-csar').textContent = NAMES[shown.csar] || (regionOf(shown.csar) ? regionOf(shown.csar).name : 'unmapped!');
+    $('#n-cdar').textContent = NAMES[shown.cdar] || (regionOf(shown.cdar) ? regionOf(shown.cdar).name : 'unmapped!');
+    ['sdw', 'ddw', 'pam', 'reqsel', 'prio'].forEach(k => $('#f-' + k).value = shown[k]);
+    ['sinc', 'dinc', 'swreq', 'tcie', 'htie', 'dteie', 'useie'].forEach(k => $('#f-' + k).checked = !!shown[k]);
+    $('#f-bndt').value = shown.bndt;
+    $$('[id^="f-"]').forEach(e => e.disabled = lock);
+    $('#f-reqsel').disabled = lock || !!shown.swreq;
+    $('#en-v').textContent = shown.en ? '1' : '0';
+    $('#en-v').style.color = shown.en ? 'var(--ok)' : 'var(--muted)';
+    $('#flags').innerHTML = [['IDLEF', shown.idlef, 'idle'], ['TCF', shown.tcf, ''], ['HTF', shown.htf, ''], ['DTEF', shown.dtef, 'err'], ['USEF', shown.usef, 'err']]
+      .map(([n, on, c]) => `<span class="flag ${on ? 'on ' + c : ''}">${n}</span>`).join('') + (lastIrq ? `<div class="small" style="color:var(--irq)">last IRQ: ${esc(lastIrq)}</div>` : '');
+    $('#en').disabled = lock;
+    $('#run').disabled = !lock; $('#step').disabled = !lock;
+    // memory panes
+    const s = start || { csar: r.csar, cdar: r.cdar, bndt: r.bndt };
+    const sr = regionOf(s.csar), dr = regionOf(s.cdar);
+    $('#srclbl').textContent = `${hex(s.csar)} · ${NAMES[s.csar] ? NAMES[s.csar].split('  ')[0] : sr ? sr.name : 'unmapped'}`;
+    $('#dstlbl').textContent = `${hex(s.cdar)} · ${NAMES[s.cdar] ? NAMES[s.cdar].split('  ')[0] : dr ? dr.name : 'unmapped'}`;
+    $('#srcv').innerHTML = !sr ? '<div class="small muted">No memory here.</div>' : sr.per ? perView(s.csar)
+      : memView(s.csar, { rng: r.sinc || !start ? [s.csar, s.csar + s.bndt] : [s.csar, s.csar + (1 << r.sdw)], cur: r.en && lastRead });
+    $('#dstv').innerHTML = !dr ? '<div class="small muted">No memory here: writes will fail.</div>' : dr.per ? perView(s.cdar)
+      : memView(s.cdar, { cur: r.en && lastWrite });
+    genCode();
+  }
+  function genCode() {
+    const x = r, wN = ['BYTE', 'HALFWORD', 'WORD'];
+    const t1 = [x.sdw && `(${x.sdw}U << DMA_CTR1_SDW_LOG2_Pos)`, x.sinc && 'DMA_CTR1_SINC', x.pam && '(1U << DMA_CTR1_PAM_Pos)', x.ddw && `(${x.ddw}U << DMA_CTR1_DDW_LOG2_Pos)`, x.dinc && 'DMA_CTR1_DINC'].filter(Boolean);
+    const t2 = x.swreq ? ['DMA_CTR2_SWREQ'] : [`${x.reqsel}U /* REQSEL = ${reqOf(x.reqsel).n} */`];
+    const cc = [x.tcie && 'DMA_CCR_TCIE', x.htie && 'DMA_CCR_HTIE', x.dteie && 'DMA_CCR_DTEIE', x.useie && 'DMA_CCR_USEIE', x.prio && `(${x.prio}U << DMA_CCR_PRIO_Pos)`].filter(Boolean);
+    const nm = a => NAMES[a] ? '  // ' + NAMES[a].split('  ')[0] : '';
+    const j = (a, ind) => a.length ? a.join('\n' + ' '.repeat(ind) + '| ') : '0U';
+    $('#code1').textContent =
+`${clk ? '' : '// MISSING → '}RCC->AHB1ENR |= RCC_AHB1ENR_GPDMA1EN;   // clock on
+${nvic ? '' : '// MISSING → '}NVIC_EnableIRQ(GPDMA1_Channel0_IRQn);     // IRQ 27
+
+GPDMA1_Channel0->CTR1 = ${j(t1, 24)};   // ${hex(regValsRaw().ctr1)}
+GPDMA1_Channel0->CTR2 = ${j(t2, 24)};   // ${hex(regValsRaw().ctr2)}
+GPDMA1_Channel0->CBR1 = ${x.bndt}U;   // BNDT: BYTES to move
+GPDMA1_Channel0->CSAR = ${hex(x.csar)}U;${nm(x.csar)}
+GPDMA1_Channel0->CDAR = ${hex(x.cdar)}U;${nm(x.cdar)}
+GPDMA1_Channel0->CCR  = ${j(cc, 24)};
+GPDMA1_Channel0->CCR |= DMA_CCR_EN;     // go!
+
+/* polling alternative (TCIE = 0): */
+while ((GPDMA1_Channel0->CSR & DMA_CSR_TCF) == 0U) { }
+GPDMA1_Channel0->CFCR = DMA_CFCR_TCF;   // write 1 to clear`;
+    const req = x.swreq ? 'DMA_REQUEST_SW' : `GPDMA1_REQUEST_${reqOf(x.reqsel).n}`;
+    const dir = x.swreq ? 'DMA_MEMORY_TO_MEMORY' : 'DMA_MEMORY_TO_PERIPH';
+    $('#code2').textContent =
+`__HAL_RCC_GPDMA1_CLK_ENABLE();
+HAL_NVIC_SetPriority(GPDMA1_Channel0_IRQn, 0, 0);
+HAL_NVIC_EnableIRQ(GPDMA1_Channel0_IRQn);
+
+hdma.Instance                 = GPDMA1_Channel0;
+hdma.Init.Request             = ${req};
+hdma.Init.Direction           = ${dir};
+hdma.Init.SrcInc              = ${x.sinc ? 'DMA_SINC_INCREMENTED' : 'DMA_SINC_FIXED'};
+hdma.Init.DestInc             = ${x.dinc ? 'DMA_DINC_INCREMENTED' : 'DMA_DINC_FIXED'};
+hdma.Init.SrcDataWidth        = DMA_SRC_DATAWIDTH_${wN[x.sdw]};
+hdma.Init.DestDataWidth       = DMA_DEST_DATAWIDTH_${wN[x.ddw]};
+hdma.Init.Mode                = DMA_NORMAL;
+HAL_DMA_Init(&hdma);${x.pam ? '\n/* PAM is set via HAL_DMAEx_ConfigDataHandling() */' : ''}
+HAL_DMA_RegisterCallback(&hdma, HAL_DMA_XFER_CPLT_CB_ID, TransferComplete);
+
+HAL_DMA_Start_IT(&hdma, ${hex(x.csar)}, ${hex(x.cdar)}, ${x.bndt});  // last arg: BYTES`;
+  }
+  function regValsRaw() { const c = clk; clk = 1; const v = regVals(); clk = c; return v; }
+
+  function irq(kind) {
+    const ie = { TC: r.tcie, HT: r.htie, DTE: r.dteie, USE: r.useie }[kind];
+    const fl = { TC: 'TCF', HT: 'HTF', DTE: 'DTEF', USE: 'USEF' }[kind];
+    const cb = { TC: 'XferCpltCallback()', HT: 'XferHalfCpltCallback()', DTE: 'XferErrorCallback()', USE: 'XferErrorCallback()' }[kind];
+    if (!ie) { log('', `   ${kind}IE = 0 → no interrupt. Software must poll CSR.${fl}.`); return; }
+    if (!nvic) { log('err', `   ${kind}IE = 1 → request sent to NVIC, but IRQ 27 is disabled → stays PENDING, handler never runs.`); return; }
+    log('irq', `   IRQ 27 → GPDMA1_Channel0_IRQHandler → HAL_DMA_IRQHandler → clears ${fl} (CFCR) → ${cb}`);
+    lastIrq = `${kind} → ${cb}`;
+    r[fl.toLowerCase()] = 0; if (kind === 'TC') r.htf = 0;
+  }
+  function enable() {
+    if (!clk) { log('err', 'Write EN=1 ignored: GPDMA1 clock is off.'); return; }
+    if (r.en) return;
+    const sb = 1 << r.sdw, db = 1 << r.ddw;
+    let err = null;
+    if (r.bndt === 0) err = 'BNDT = 0: nothing to transfer';
+    else if (r.csar % sb) err = `CSAR ${hex(r.csar)} is not aligned to the source width (${sb} bytes)`;
+    else if (r.cdar % db) err = `CDAR ${hex(r.cdar)} is not aligned to the destination width (${db} bytes)`;
+    else if (r.bndt % sb) err = `BNDT ${r.bndt} is not a multiple of the source width (${sb} bytes)`;
+    if (err) { r.usef = 1; r.en = 0; log('err', `USEF: user setting error. ${err}. Channel did not start.`); irq('USE'); sync(); return; }
+    r.en = 1; r.idlef = 0; r.tcf = 0; r.htf = 0; r.dtef = 0;
+    start = { csar: r.csar, cdar: r.cdar, bndt: r.bndt }; htDone = false; reqCnt = 0; waitTicks = 0; lastRead = lastWrite = null;
+    log('dma', `EN = 1. ${r.swreq ? 'Software request: running at full speed.' : `Waiting for ${reqOf(r.reqsel).n} requests (REQSEL = ${r.reqsel}).`}`);
+    tk.start(); $('#run').textContent = '❚❚ Pause'; sync();
+  }
+  function busErr(what) { r.dtef = 1; r.en = 0; r.idlef = 1; log('err', `DTEF: bus error on ${what}. Channel disabled.`); irq('DTE'); }
+  function beat() {
+    if (!r.en) return false;
+    tickN++;
+    if (!r.swreq) {
+      const p = reqOf(r.reqsel).pace;
+      if (!p) { waitTicks++; if (waitTicks === 12) log('', `…no ${reqOf(r.reqsel).n} request. That peripheral isn't running, so the channel waits forever with EN = 1.`); if (waitTicks > 40) return false; return; }
+      reqCnt++; if (reqCnt % p) return;
+    }
+    const sb = 1 << r.sdw, db = 1 << r.ddw;
+    const srcR = regionOf(r.csar), dstR = regionOf(r.cdar);
+    if (!srcR) { busErr(`read from ${hex(r.csar)}`); return false; }
+    const v = srcR.per ? 0 : rd(r.csar, sb);
+    const out = convert(v, sb, db, r.pam);
+    if (!dstR || !dstR.wr) { busErr(`write to ${hex(r.cdar)}${dstR ? ' (Flash is not writable by plain bus writes)' : ' (no memory at that address)'}`); return false; }
+    wr(r.cdar, out, db);
+    lastRead = { a: r.csar, n: sb }; lastWrite = { a: r.cdar, n: db };
+    if (r.sinc) r.csar = (r.csar + sb) >>> 0;
+    if (r.dinc) r.cdar = (r.cdar + db) >>> 0;
+    r.bndt -= sb;
+    if (!htDone && r.bndt <= start.bndt / 2 && r.bndt > 0) { htDone = true; r.htf = 1; log('ok', `HTF = 1: half transfer (BNDT = ${r.bndt})`); irq('HT'); }
+    if (r.bndt === 0) { r.tcf = 1; r.idlef = 1; r.en = 0; log('ok', 'TCF = 1: transfer complete. Hardware cleared EN and set IDLEF.'); irq('TC'); return false; }
+  }
+  const tk = ticker(beat, () => +$('#spd').value, sync);
+  tk.onStop = () => { $('#run').textContent = '▶ Run'; sync(); };
+
+  function load(k) {
+    tk.stop(); const p = PRE[k];
+    clk = p.clk; nvic = p.nvic; r = Object.assign(blankRegs(), p.r); initMem();
+    if (!clk) r = blankRegs();
+    start = null; logs = []; lastIrq = null; tickN = 0; lastRead = lastWrite = null; prev = null;
+    $('#watch').innerHTML = '<b>What to watch:</b> ' + p.w;
+    log('', `Preset loaded: ${p.n}`); sync();
+  }
+  const set = (k, v) => {
+    if (!clk) { log('err', `Write to ${k.toUpperCase()} ignored: GPDMA1 clock is off (reads back 0).`); sync(); return; }
+    if (r.en) { log('err', 'Channel enabled: config is locked until EN = 0.'); sync(); return; }
+    r[k] = v; start = null; wAge.clear(); sync();
+  };
+  ['csar', 'cdar'].forEach(k => $('#f-' + k).onchange = e => { const v = parseInt(e.target.value.replace(/^0x/i, ''), 16); if (isNaN(v)) { sync(); return; } set(k, v >>> 0); });
+  ['sdw', 'ddw', 'pam', 'reqsel', 'prio'].forEach(k => $('#f-' + k).onchange = e => set(k, +e.target.value));
+  ['sinc', 'dinc', 'swreq', 'tcie', 'htie', 'dteie', 'useie'].forEach(k => $('#f-' + k).onchange = e => set(k, e.target.checked ? 1 : 0));
+  $('#f-bndt').onchange = e => set('bndt', clamp(parseInt(e.target.value) || 0, 0, 65535));
+  $('#clk').onchange = e => { clk = e.target.checked ? 1 : 0; if (!clk) { tk.stop(); r = blankRegs(); log('err', 'GPDMA1 clock OFF: the channel state is lost.'); } else log('ok', 'GPDMA1 clock ON (registers at reset values). Now configure them.'); sync(); };
+  $('#nvic').onchange = e => { nvic = e.target.checked ? 1 : 0; log('', `NVIC IRQ 27 ${nvic ? 'enabled' : 'disabled'}.`); sync(); };
+  $('#en').onclick = enable;
+  $('#run').onclick = () => { if (tk.running) { tk.stop(); $('#run').textContent = '▶ Run'; } else if (r.en) { tk.start(); $('#run').textContent = '❚❚ Pause'; } };
+  $('#step').onclick = () => { tk.stop(); $('#run').textContent = '▶ Run'; beat(); sync(); };
+  $('#cfcr').onclick = () => { if (!clk) return; r.tcf = r.htf = r.dtef = r.usef = 0; log('', 'CFCR written: flags cleared.'); sync(); };
+  $('#rst').onclick = () => { tk.stop(); const c = clk, n = nvic; r = blankRegs(); initMem(); start = null; lastIrq = null; clk = c; nvic = n; log('', 'Channel reset, memory reloaded.'); sync(); };
+  $('#load').onclick = () => load($('#pre').value);
+  $('#pre').onchange = () => load($('#pre').value);
+  load('f2r');
+});
+
+/* =========================================================
+   4. Interrupt path
+   ========================================================= */
+mod('irq', 'From TCF to your callback', 'Trace the interrupt path and break it', el => {
+  const CHAINS = {
+    dma: {
+      n: 'DMA_FLASHToRAM: memory → memory',
+      steps: [
+        { lane: 'GPDMA hardware', c: 'dma', t: 'Last word written, BNDT reaches 0', w: 'GPDMA1 Channel 0', d: 'Hardware sets <code>CSR.TCF = 1</code> and <code>IDLEF = 1</code>, and clears <code>CCR.EN</code>. No code runs.' },
+        { lane: 'GPDMA hardware', c: 'dma', t: 'Is TCIE set?', w: 'CCR.TCIE', d: 'Only if <code>TCIE = 1</code> does the channel raise its interrupt line. <code>HAL_DMA_Start_IT()</code> sets it for you.' },
+        { lane: 'NVIC', c: 'irq', t: 'IRQ 27 pending → active', w: 'NVIC ISER, priority', d: 'The NVIC takes the interrupt if line 27 is enabled and its priority beats whatever is running now.' },
+        { lane: 'Cortex-M33', c: 'cpu', t: 'Exception entry', w: 'vector #43 at 0x080000AC', d: 'Hardware pushes R0–R3, R12, LR, PC and xPSR onto the stack, then loads the handler address from vector table entry 16 + 27 = 43.' },
+        { lane: 'stm32h5xx_it.c', c: 'flash', t: 'GPDMA1_Channel0_IRQHandler()', w: 'strong symbol', d: 'Your strong definition overrides the <code>.weak</code> alias to <code>Default_Handler</code> in <code>startup_stm32h533xx.s</code>, linked by <b>name</b>.' },
+        { lane: 'HAL', c: 'sram', t: 'HAL_DMA_IRQHandler(&handle_GPDMA1_Channel0)', w: 'stm32h5xx_hal_dma.c', d: 'Sees <code>TCF</code> with <code>TCIE</code>. Since <code>CBR1 == 0</code>: <code>State = READY</code>. Clears TC and HT by writing <code>CFCR</code>. Unlocks the handle.' },
+        { lane: 'HAL → you', c: 'sram', t: 'hdma->XferCpltCallback(hdma)', w: 'function pointer', d: 'Calls the function you registered with <code>HAL_DMA_RegisterCallback(..., HAL_DMA_XFER_CPLT_CB_ID, TransferComplete)</code>.' },
+        { lane: 'main.c', c: 'ok', t: 'TransferComplete(): transferCompleteDetected = 1;', w: 'then exception return', d: 'Return from the ISR. The hardware pops the stacked registers, and <code>main()</code> continues exactly where it was interrupted.' },
+        { lane: 'main.c', c: 'ok', t: 'while (transferCompleteDetected == 0) … exits', w: 'static __IO uint32_t', d: 'The main loop sees the flag and goes on to compare the buffers. Done!' }
+      ],
+      br: [
+        { id: 'tcie', l: 'TCIE = 0', at: 1, m: 'The transfer is complete and <code>TCF</code> is set, but no interrupt request is raised. Nothing is broken if you <b>poll</b> <code>CSR.TCF</code>. With the interrupt-style code, though, the callback never runs.' },
+        { id: 'nvic', l: 'NVIC line 27 not enabled', at: 2, m: 'The interrupt stays <b>pending</b> forever. CubeMX puts <code>HAL_NVIC_EnableIRQ(GPDMA1_Channel0_IRQn)</code> in <code>MX_GPDMA1_Init()</code>. Hand-written code often forgets it.' },
+        { id: 'typo', l: 'Handler misspelled: GPDMA1_Channel0_IRQhandler', at: 4, m: 'Your function is just an unrelated function now. The weak alias wins, so the CPU jumps to <code>Default_Handler</code>: an <b>infinite loop</b>. In the debugger, PC sits in <code>Default_Handler</code>. Check <code>SCB-&gt;ICSR</code> VECTACTIVE = 43 to see which IRQ it was (BootLab module 3).' },
+        { id: 'noclear', l: 'Own handler forgets to clear TCF', at: 5, m: 'If you replace the HAL handler with your own code and never write <code>CFCR</code>, TCF stays set. The interrupt fires again as soon as you return: an <b>interrupt storm</b>. <code>main()</code> never runs again.' },
+        { id: 'nocb', l: 'Callback never registered', at: 6, m: 'The pointer is <code>NULL</code>, so the HAL checks it and silently skips it. No crash and no error: your code just never hears about the completion.' },
+        { id: 'novol', l: 'Flag not volatile (uint32_t, -O2)', at: 8, m: 'The ISR <i>did</i> set the flag, but the optimizer read it once into a register before the loop and never reloads it. The loop spins forever. The example uses <code>__IO</code> (= <code>volatile</code>) for exactly this reason.' }
+      ]
+    },
+    uart: {
+      n: 'HAL_UART_Transmit_DMA: memory → USART2',
+      steps: [
+        { lane: 'GPDMA hardware', c: 'dma', t: 'Last byte written into USART2->TDR', w: 'GPDMA1 Channel 0', d: '<code>BNDT = 0</code> → <code>TCF = 1</code>. But careful: the UART is <b>still shifting that byte out</b> on the wire. “DMA done” is not “transmission done”.' },
+        { lane: 'NVIC → it.c', c: 'irq', t: 'IRQ 27 → GPDMA1_Channel0_IRQHandler()', w: 'vector #43', d: 'The same entry path as on the other tab, into <code>HAL_DMA_IRQHandler(huart2.hdmatx)</code>.' },
+        { lane: 'HAL (UART)', c: 'sram', t: 'hdma->XferCpltCallback = UART_DMATransmitCplt()', w: 'stm32h5xx_hal_uart.c', d: 'The pointer was set inside <code>HAL_UART_Transmit_DMA()</code>. This function clears <code>USART CR3.DMAT</code> and sets <code>CR1.TCIE</code>, meaning “tell me when the last bit has left the pin”.' },
+        { lane: 'USART2 hardware', c: 'periph', t: 'Stop bit leaves the pin → ISR.TC = 1', w: 'IRQ 59 · vector #75', d: 'Now the line is truly idle. USART2 raises <code>USART2_IRQn</code> (59) → vector 16 + 59 = 75 at <code>0x0800012C</code>.' },
+        { lane: 'stm32h5xx_it.c', c: 'flash', t: 'USART2_IRQHandler() → HAL_UART_IRQHandler(&huart2)', w: 'UART_EndTransmit_IT()', d: 'Disables TCIE and sets <code>gState = HAL_UART_STATE_READY</code>, so the UART can accept the next transmit.' },
+        { lane: 'main.c', c: 'ok', t: 'HAL_UART_TxCpltCallback(&huart2)', w: '__weak override', d: 'An empty <code>__weak</code> version lives in the HAL. Yours in <code>main.c</code> replaces it <b>by name</b>. This is the weak-vs-strong lesson again.' }
+      ],
+      br: [
+        { id: 'dmanvic', l: 'GPDMA IRQ 27 not enabled', at: 1, m: 'All the bytes still go out on the wire! But <code>UART_DMATransmitCplt</code> never runs, so the UART TC interrupt is never armed and <code>gState</code> stays <code>BUSY_TX</code> forever. The next <code>HAL_UART_Transmit_DMA()</code> returns <code>HAL_BUSY</code>.' },
+        { id: 'usnvic', l: 'USART2 IRQ 59 not enabled', at: 3, m: 'The data is sent fine, but <code>gState</code> is stuck at <code>BUSY_TX</code>. Symptom: <b>the first message works and every later one silently disappears</b>, if you ignore the <code>HAL_BUSY</code> return value.' },
+        { id: 'cbtypo', l: 'Callback named HAL_UART_TxCpltCallBack', at: 5, m: 'A capital B makes it a new, unrelated function. The linker happily keeps the weak empty one, so your code never runs and there is no warning.' }
+      ]
+    }
+  };
+  el.innerHTML = `
+  <h1>From TCF to your callback</h1>
+  <p class="sub">Every DMA completion travels the same road: a hardware flag, the NVIC, the vector table, the IRQ handler, the HAL, and finally your code. Press <b>Fire</b> to walk it. Then tick a bug and fire again to see exactly where the chain breaks and what the symptom looks like.</p>
+  <div class="card">
+    <div class="row"><b>Chain</b> <select id="ch">${Object.entries(CHAINS).map(([k, c]) => `<option value="${k}">${c.n}</option>`).join('')}</select>
+      <button id="fire" class="btn primary">⚡ Fire</button><button id="stp" class="btn">Step</button><button id="rs" class="btn">Reset</button></div>
+    <div class="row small" id="brk" style="margin-top:10px"></div>
+  </div>
+  <div class="grid2" style="grid-template-columns:3fr 2fr">
+    <div class="card"><div class="chain" id="chain"></div></div>
+    <div><div class="card"><h3>What's happening</h3><div id="info" class="small"></div></div>
+      <div class="card"><h3>Two kinds of link</h3><p class="small"><span class="tag" style="color:var(--flash)">by NAME</span> IRQ handlers and <code>HAL_…Callback</code> functions are resolved by the <b>linker</b>. A typo compiles fine and fails silently.</p>
+      <p class="small"><span class="tag" style="color:var(--sram)">by POINTER</span> <code>hdma-&gt;XferCpltCallback</code> is set at <b>run time</b>. If it was never set, the HAL skips it.</p></div></div>
+  </div>`;
+  nextBtn(el, 4);
+  let C, i = -1, timer = null;
+  const broken = new Set();
+  function render() {
+    const stopAt = Math.min(...C.br.filter(b => broken.has(b.id)).map(b => b.at), 99);
+    $('#chain').innerHTML = C.steps.map((s, k) => {
+      const cls = k === stopAt && i >= k ? 'bad' : k < i ? 'done' : k === i ? 'act' : '';
+      const b = C.br.find(b => b.at === k && broken.has(b.id));
+      return (k ? '<div class="carrow"></div>' : '') + `<div class="cstep ${cls}"><div><div class="lane" style="color:var(--${s.c})">${s.lane}</div><div class="where">${s.w}</div></div>
+        <div><b class="mono" style="font-size:13px">${esc(s.t)}</b>${(k <= i) ? `<div class="small" style="margin-top:4px">${s.d}</div>` : ''}${cls === 'bad' && b ? `<div class="cbad">✗ ${b.m}</div>` : ''}</div></div>`;
+    }).join('');
+    const info = $('#info');
+    if (i < 0) info.innerHTML = 'Press <b>Fire</b> or <b>Step</b>.';
+    else if (i >= stopAt) { const b = C.br.find(b => b.at === stopAt && broken.has(b.id)); info.innerHTML = `<div class="callout warn" style="margin:0"><b>Chain broken at step ${stopAt + 1}:</b> ${b.l}<br><br>${b.m}</div>`; }
+    else if (i >= C.steps.length - 1) info.innerHTML = '<div class="callout ok" style="margin:0">The whole chain completed. The data was moved by hardware, and the CPU only spent a few hundred cycles on the handlers.</div>';
+    else info.innerHTML = C.steps[i].d;
+  }
+  function step() {
+    const stopAt = Math.min(...C.br.filter(b => broken.has(b.id)).map(b => b.at), 99);
+    if (i >= stopAt || i >= C.steps.length - 1) { clearInterval(timer); timer = null; return false; }
+    i++; render();
+    if (i >= stopAt || i >= C.steps.length - 1) { clearInterval(timer); timer = null; }
+  }
+  function setChain() {
+    C = CHAINS[$('#ch').value]; broken.clear(); i = -1;
+    $('#brk').innerHTML = '<span class="muted">Inject a bug:</span> ' + C.br.map(b => `<label class="chk"><input type="checkbox" data-b="${b.id}"> ${b.l}</label>`).join(' ');
+    $$('#brk input').forEach(e => e.onchange = () => { e.checked ? broken.add(e.dataset.b) : broken.delete(e.dataset.b); i = -1; render(); });
+    render();
+  }
+  $('#ch').onchange = () => { clearInterval(timer); setChain(); };
+  $('#fire').onclick = () => { clearInterval(timer); i = -1; render(); timer = setInterval(step, 750); };
+  $('#stp').onclick = () => { clearInterval(timer); timer = null; step(); };
+  $('#rs').onclick = () => { clearInterval(timer); i = -1; render(); };
+  onCleanup(() => clearInterval(timer));
+  setChain();
+});
+
+/* =========================================================
+   5. Circular + ping-pong
+   ========================================================= */
+mod('circ', 'Circular & ping-pong', 'Stream data without losing or tearing samples', el => {
+  const N = 16, H = 8;
+  el.innerHTML = `
+  <h1>Circular buffers & ping-pong</h1>
+  <p class="sub">An ADC produces one sample per tick, and the DMA writes each one into a 16-slot buffer in <b>circular</b> mode: after slot 15 it wraps to slot 0 and keeps going forever. Your code has to process the data <i>before the DMA comes back around and overwrites it</i>. Pick a strategy and see what happens.</p>
+  <div class="card">
+    <div class="row"><b>Strategy</b> <select id="strat">
+      <option value="pp">Ping-pong: process each half on HT / TC</option>
+      <option value="tc">Process the whole buffer on TC only</option>
+      <option value="norm">Normal mode: stop, process, restart</option></select>
+      <button id="go" class="btn primary">▶ Run</button><button id="rs" class="btn">Reset</button>
+      <span class="muted small">Speed</span><input type="range" id="spd" min="1" max="40" value="6">
+    </div>
+    <div class="row small">
+      <span>Callback latency <input type="range" id="lat" min="0" max="10" value="3"> <b id="latv" class="mono"></b> ticks</span>
+      <span>CPU time per sample <input type="range" id="cost" min="2" max="20" value="5"> <b id="costv" class="mono"></b> ticks</span>
+    </div>
+    <p class="small muted" style="margin:8px 0 0"><b>Latency</b> is the delay before your processing starts: other interrupts, the RTOS, or the main loop being busy. <b>CPU time per sample</b> is your processing cost (1.0 = exactly the sample rate).</p>
+  </div>
+  <div class="card">
+    <svg id="buf" viewBox="0 0 820 175" style="width:100%;height:auto"></svg>
+    <div class="legend"><span><i class="sw" style="background:var(--dma)"></i>fresh from DMA</span><span><i class="sw" style="background:color-mix(in srgb,var(--cpu) 35%,var(--panel))"></i>queued for CPU</span><span><i class="sw" style="background:var(--ok)"></i>processed OK</span><span><i class="sw" style="background:var(--clash)"></i>torn: overwritten before the CPU read it</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Your processed signal</h3><canvas id="sig"></canvas><p class="small muted" style="margin-top:6px">It should be a smooth sine. Red dots are samples the CPU read after the DMA had already replaced them (newer data in the wrong place). Gaps are lost samples.</p></div>
+    <div class="card"><h3>Score</h3><div class="stats" id="stats"></div><div id="verdict" class="callout" style="margin-bottom:0"></div></div>
+  </div>
+  <div class="card"><h3>How this maps to the real HAL</h3>
+    <p class="small">HT and TC become <code>HAL_ADC_ConvHalfCpltCallback()</code> and <code>HAL_ADC_ConvCpltCallback()</code> (or the UART RX equivalents). On the H5, “circular” is built from a <b>linked list whose last node points back to the first</b>: <code>HAL_DMAEx_List_SetCircularMode()</code>. Your <code>ADC_MultiChannelSingleConversion</code> example does exactly that with <code>List_GPDMA1_Channel0</code>. The next module shows how linked lists work.</p>
+<pre><code>void HAL_ADC_ConvHalfCpltCallback(ADC_HandleTypeDef *h) { process(&amp;buf[0],   N/2); } // DMA now fills 2nd half
+void HAL_ADC_ConvCpltCallback    (ADC_HandleTypeDef *h) { process(&amp;buf[N/2], N/2); } // DMA now fills 1st half</code></pre>
+  </div>`;
+  nextBtn(el, 5);
+  let buf, w, seq, dmaOn, jobs, cur, st, out, t, restartAt;
+  const sample = s => Math.round(2048 + 1500 * Math.sin(2 * Math.PI * s / 40));
+  function reset() {
+    buf = Array.from({ length: N }, () => ({ v: 0, seq: -1, st: 'empty' }));
+    w = 0; seq = 0; dmaOn = true; jobs = []; cur = null; t = 0; out = []; restartAt = -1;
+    st = { ok: 0, torn: 0, missed: 0, behind: 0 };
+    draw();
+  }
+  const strat = () => $('#strat').value, lat = () => +$('#lat').value, cost = () => +$('#cost').value / 10;
+  function push(idx) {
+    const busy = (cur ? [cur] : []).concat(jobs).some(j => j.idx.some(i => idx.includes(i)));
+    if (busy) st.behind++;
+    jobs.push({ idx, exp: idx.map(i => buf[i].seq), k: 0, acc: 0, startAt: t + lat() });
+    idx.forEach(i => { if (buf[i].st === 'fresh') buf[i].st = 'queued'; });
+  }
+  function tick() {
+    t++;
+    if (dmaOn) {
+      buf[w] = { v: sample(seq), seq, st: 'fresh' }; w++; seq++;
+      if (w === H && strat() === 'pp') push([...Array(H).keys()]);
+      if (w === N) {
+        w = 0;
+        if (strat() === 'pp') push([...Array(H).keys()].map(i => i + H));
+        else if (strat() === 'tc') push([...Array(N).keys()]);
+        else { dmaOn = false; push([...Array(N).keys()]); }
+      }
+    } else { st.missed++; seq++; out.push(null); }
+    if (!dmaOn && restartAt >= 0 && t >= restartAt) { dmaOn = true; restartAt = -1; }
+    if (!cur && jobs.length && jobs[0].startAt <= t) cur = jobs.shift();
+    if (cur) {
+      cur.acc += 1 / cost();
+      while (cur.acc >= 1 && cur.k < cur.idx.length) {
+        cur.acc -= 1;
+        const i = cur.idx[cur.k], c = buf[i], ok = c.seq === cur.exp[cur.k];
+        cur.k++;
+        c.st = ok ? 'ok' : 'torn';
+        out.push({ v: c.v, ok });
+        ok ? st.ok++ : st.torn++;
+      }
+      if (cur.k >= cur.idx.length) { cur = null; if (strat() === 'norm' && !dmaOn) restartAt = t + 1; }
+    }
+    if (out.length > 200) out.splice(0, out.length - 200);
+  }
+  function draw() {
+    const cw = 46, x0 = 30, y0 = 44;
+    let s = `<text x="${x0}" y="166" style="fill:var(--muted);font-size:12px">first half → HT fires when the DMA finishes it</text>
+      <text x="${x0 + H * cw + 8}" y="166" style="fill:var(--muted);font-size:12px">second half → TC fires, then wrap to slot 0</text>
+      <line x1="${x0 + H * cw + 4}" y1="40" x2="${x0 + H * cw + 4}" y2="170" style="stroke:var(--muted);stroke-dasharray:3 3"/>`;
+    buf.forEach((c, i) => {
+      const x = x0 + i * cw + (i >= H ? 8 : 0);
+      const fill = { empty: 'var(--code-bg)', fresh: 'var(--dma)', queued: 'color-mix(in srgb,var(--cpu) 35%,var(--panel))', ok: 'var(--ok)', torn: 'var(--clash)' }[c.st];
+      s += `<rect x="${x}" y="${y0}" width="${cw - 4}" height="40" rx="5" style="fill:${fill};stroke:var(--line)"/>
+        <text x="${x + cw / 2 - 2}" y="${y0 + 25}" text-anchor="middle" style="fill:${c.st === 'empty' || c.st === 'queued' ? 'var(--ink)' : '#fff'};font-size:11px;font-family:ui-monospace,monospace">${c.seq < 0 ? '' : c.v}</text>
+        <text x="${x + cw / 2 - 2}" y="${y0 + 56}" text-anchor="middle" style="fill:var(--muted);font-size:10px">${i}</text>`;
+    });
+    if (dmaOn) { const x = x0 + w * cw + (w >= H ? 8 : 0) + cw / 2 - 2; s += `<path d="M${x - 7},24 L${x + 7},24 L${x},${y0 - 4}z" style="fill:var(--dma)"/><text x="${x}" y="18" text-anchor="middle" style="fill:var(--dma);font-size:11px;font-weight:700">DMA</text>`; }
+    else s += `<text x="${x0}" y="22" style="fill:var(--clash);font-size:12px;font-weight:600">DMA stopped: ADC samples are being lost</text>`;
+    if (cur && cur.k < cur.idx.length) { const i = cur.idx[cur.k]; const x = x0 + i * cw + (i >= H ? 8 : 0) + cw / 2 - 2; s += `<path d="M${x - 7},${y0 + 82} L${x + 7},${y0 + 82} L${x},${y0 + 62}z" style="fill:var(--cpu)"/><text x="${x + 11}" y="${y0 + 80}" text-anchor="start" style="fill:var(--cpu);font-size:11px;font-weight:700">CPU</text>`; }
+    else if (jobs.length) s += `<text x="${x0 + N * cw - 200}" y="22" style="fill:var(--cpu);font-size:12px">CPU: callback pending (latency)…</text>`;
+    $('#buf').innerHTML = s;
+    // signal
+    const { ctx, w: W } = setupCanvas($('#sig'), 150);
+    ctx.clearRect(0, 0, W, 150);
+    const n = 200, dx = W / n, Y = v => 140 - (v / 4096) * 130;
+    ctx.strokeStyle = css('cpu'); ctx.lineWidth = 1.6; ctx.beginPath(); let pen = false;
+    out.forEach((o, i) => { if (!o) { pen = false; return; } const x = i * dx, y = Y(o.v); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; });
+    ctx.stroke();
+    out.forEach((o, i) => { if (o && !o.ok) { ctx.fillStyle = css('clash'); ctx.beginPath(); ctx.arc(i * dx, Y(o.v), 3.5, 0, 7); ctx.fill(); } });
+    $('#stats').innerHTML = [['OK', st.ok, 'ok'], ['Torn', st.torn, 'clash'], ['Lost', st.missed, 'clash'], ['Fell behind', st.behind, 'irq']]
+      .map(([l, v, c]) => `<div class="stat"><b style="color:${v && c !== 'ok' ? 'var(--' + c + ')' : 'inherit'}">${v}</b><span>${l}</span></div>`).join('');
+    const vd = $('#verdict'), sg = strat();
+    let msg, cls = '';
+    if (t < 20) msg = 'Run it for a few loops…';
+    else if (st.missed) { cls = 'warn'; msg = '<b>Normal mode loses data.</b> While the DMA is stopped and you are processing, the ADC keeps converting and nobody stores the results. That is why streaming uses circular mode.'; }
+    else if (st.torn) { cls = 'warn'; msg = sg === 'tc' ? '<b>TC-only tears data.</b> When TC fires, the DMA has already wrapped and is overwriting slot 0. Any latency means you read new data where you expected old data. Ping-pong gives you half a buffer of slack.' : '<b>Even ping-pong fails if you are too slow.</b> Each half must be processed before the DMA comes back to it: latency + 8 × cost must stay under 8 ticks. Make the buffer bigger or the processing cheaper.'; }
+    else if (st.behind) { cls = 'warn'; msg = 'The CPU is falling behind: a new half arrived before the previous one was finished.'; }
+    else { cls = 'ok'; msg = sg === 'pp' ? '<b>Clean.</b> While the DMA fills one half, the CPU safely processes the other. Now raise the latency or the cost until it breaks, and work out the budget.' : 'No errors yet at these settings. Try raising the latency.'; }
+    vd.className = 'callout ' + cls; vd.innerHTML = msg;
+    $('#latv').textContent = lat(); $('#costv').textContent = cost().toFixed(1);
+  }
+  const tk = ticker(tick, () => +$('#spd').value, draw);
+  $('#go').onclick = () => { if (tk.running) { tk.stop(); $('#go').textContent = '▶ Run'; } else { tk.start(); $('#go').textContent = '❚❚ Pause'; } };
+  $('#rs').onclick = () => { reset(); };
+  $('#strat').onchange = () => reset();
+  ['#lat', '#cost'].forEach(id => $(id).oninput = () => draw());
+  const ro = new ResizeObserver(() => draw()); ro.observe($('#sig')); onCleanup(() => ro.disconnect());
+  reset();
+});
+
+/* =========================================================
+   6. Linked lists
+   ========================================================= */
+mod('ll', 'Linked lists', 'The DMA reprograms itself from RAM', el => {
+  const TXT = ['Linked lists can', ' gather 3 pieces', ' into one buffer'];
+  const SRC = [0x08003200, 0x08003280, 0x08003300], NODE = [0x20000400, 0x20000440, 0x20000480], DST = 0x20000100;
+  const UPD = 0xF8010000; // UT1 UT2 UB1 USA UDA ULL
+  el.innerHTML = `
+  <h1>Linked lists</h1>
+  <p class="sub">A linked-list item (a “node”) is a small struct <b>in RAM</b> that holds the register values for the next block. When a block finishes, the channel reads the next node and loads it into its own registers. <b>No CPU involved.</b> Here, three pieces of text in Flash are gathered into one RAM buffer (scatter-gather).</p>
+  <div class="card"><div class="row">
+    <button id="go" class="btn primary">▶ Start</button><button id="stp" class="btn">Step</button><button id="rs" class="btn">Reset</button>
+    <span class="muted small">Speed</span><input type="range" id="spd" min="1" max="40" value="8">
+    <label class="chk"><input type="checkbox" id="circ"> Circular (node 3 links back to node 1)</label>
+    <span class="small">TC event: <select id="tcem"><option value="last">at end of list (HAL default for lists)</option><option value="blk">after every block</option></select></span>
+  </div></div>
+  <div class="grid2" style="grid-template-columns:2fr 3fr">
+    <div class="card"><h3>GPDMA1_Channel0 registers</h3><table class="t regs" id="chregs"></table><div id="chflags" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Nodes in SRAM <span class="muted small">(built by HAL_DMAEx_List_BuildNode)</span></h3><div id="nodes"></div></div>
+  </div>
+  <div class="card"><h3>Destination buffer @ ${hex(DST)}</h3><div id="dst" class="mono" style="font-size:18px;letter-spacing:2px"></div></div>
+  <div class="grid2">
+    <div class="card"><h3>What just happened</h3><div class="log" id="log" style="height:150px"></div></div>
+    <div class="card"><h3>The CLLR register (link register)</h3>
+      <p class="small"><code>LA</code> (bits 15:2) holds the <b>low 16 bits</b> of the next node's address. The high 16 bits come from <code>CLBAR</code>, so all nodes of one list must sit in the same 64 KB region. The <b>update bits</b> say which registers to reload from the node: <code>UT1</code> CTR1 · <code>UT2</code> CTR2 · <code>UB1</code> CBR1 · <code>USA</code> CSAR · <code>UDA</code> CDAR · <code>ULL</code> CLLR itself. <code>CLLR = 0</code> means “this is the last node”.</p>
+<pre><code>HAL_DMAEx_List_BuildNode(&amp;cfg, &amp;node1);           // ×3
+HAL_DMAEx_List_InsertNode_Tail(&amp;list, &amp;node1);     // ×3
+HAL_DMAEx_List_LinkQ(&amp;hdma, &amp;list);
+HAL_DMAEx_List_Start_IT(&amp;hdma);  // writes CLBAR + CLLR → node1, sets EN</code></pre></div>
+  </div>`;
+  nextBtn(el, 6);
+  let ch, phase, logs, dst, chg, done, pass;
+  const nodeVals = k => ({ ctr1: 0x00080008, ctr2: 0x00000200, cbr1: 16, csar: SRC[k], cdar: DST + 16 * k,
+    cllr: (k < 2 || $('#circ').checked) ? (UPD | (NODE[(k + 1) % 3] & 0xFFFC)) >>> 0 : 0 });
+  function log(c, s) { logs.push([c, s]); if (logs.length > 200) logs.shift(); const L = $('#log'); L.innerHTML = logs.map(([c, s]) => `<div class="${c ? 'e-' + c : ''}">${esc(s)}</div>`).join(''); L.scrollTop = 1e9; }
+  function reset() {
+    ch = { clbar: 0, ctr1: 0, ctr2: 0, cbr1: 0, csar: 0, cdar: 0, cllr: 0, en: 0, tcf: 0, idlef: 1 };
+    phase = { k: 'idle' }; logs = []; dst = Array(48).fill(null); chg = new Set(); done = false; pass = 0;
+    log('', 'Press Start. The CPU will only do the first step.'); draw();
+  }
+  function setReg(k, v) { if (ch[k] !== v) chg.add(k); ch[k] = v >>> 0; }
+  function step() {
+    chg.clear();
+    if (phase.k === 'idle') {
+      setReg('clbar', NODE[0] & 0xFFFF0000); setReg('cllr', UPD | (NODE[0] & 0xFFFC)); ch.en = 1; ch.idlef = 0;
+      log('', 'CPU (HAL_DMAEx_List_Start_IT): CLBAR = 0x20000000, CLLR → node 1, EN = 1. The CPU is now done.');
+      phase = { k: 'load', n: 0 }; return;
+    }
+    if (phase.k === 'load') {
+      const addr = (ch.clbar | (ch.cllr & 0xFFFC)) >>> 0, n = NODE.indexOf(addr), v = nodeVals(n);
+      ['ctr1', 'ctr2', 'cbr1', 'csar', 'cdar', 'cllr'].forEach(k => setReg(k, v[k]));
+      log('dma', `DMA: read node ${n + 1} at ${hex(addr)} → loaded CTR1, CTR2, CBR1, CSAR, CDAR, CLLR`);
+      phase = { k: 'xfer', n }; return;
+    }
+    if (phase.k === 'xfer') {
+      const i = ch.cdar - DST; dst[i] = { c: TXT[phase.n][16 - ch.cbr1], n: phase.n, t: Date.now() };
+      setReg('csar', ch.csar + 1); setReg('cdar', ch.cdar + 1); setReg('cbr1', ch.cbr1 - 1);
+      if (ch.cbr1 === 0) {
+        const last = ch.cllr === 0;
+        if ($('#tcem').value === 'blk' || last) { ch.tcf = 1; log('ok', `Block ${phase.n + 1} done → TCF = 1 → interrupt → your callback`); }
+        else log('', `Block ${phase.n + 1} done. TCEM = last item, so no TC yet. Following CLLR…`);
+        if (last) { ch.en = 0; ch.idlef = 1; done = true; phase = { k: 'end' }; log('ok', 'CLLR = 0 → end of list. EN cleared, IDLEF = 1.'); return false; }
+        if (phase.n === 2) { pass++; log('dma', `Node 3 links back to node 1: pass ${pass + 1}. Circular mode never ends by itself.`); }
+        phase = { k: 'load' };
+      }
+      return;
+    }
+    return false;
+  }
+  function draw() {
+    const R = [['CLBAR', 'clbar', 'high 16 bits of node addresses'], ['CTR1', 'ctr1', 'widths, increments'], ['CTR2', 'ctr2', 'request / SWREQ'], ['CBR1', 'cbr1', 'BNDT bytes left'], ['CSAR', 'csar', 'source'], ['CDAR', 'cdar', 'destination'], ['CLLR', 'cllr', 'next node + update bits']];
+    $('#chregs').innerHTML = R.map(([n, k, d]) => `<tr><td><b>${n}</b></td><td class="hexv ${chg.has(k) ? 'chg' : ''}">${hex(ch[k])}</td><td class="muted small">${d}</td></tr>`).join('');
+    $('#chflags').innerHTML = [['EN', ch.en, ''], ['IDLEF', ch.idlef, 'idle'], ['TCF', ch.tcf, '']].map(([n, on, c]) => `<span class="flag ${on ? 'on ' + c : ''}">${n}</span>`).join('');
+    const active = phase.n;
+    $('#nodes').innerHTML = NODE.map((a, k) => {
+      const v = nodeVals(k), on = (phase.k === 'xfer' || phase.k === 'load') && active === k;
+      const nx = v.cllr ? `→ node ${NODE.indexOf((ch.clbar || 0x20000000) | (v.cllr & 0xFFFC)) + 1}` : '■ end';
+      return `<div style="border:1.5px solid ${on ? 'var(--dma)' : 'var(--line)'};background:${on ? 'color-mix(in srgb,var(--dma) 10%,var(--panel))' : 'transparent'};border-radius:9px;padding:8px 12px;margin-bottom:8px">
+        <div class="row" style="justify-content:space-between"><b>Node ${k + 1}</b><span class="mono small muted">${hex(a)}</span></div>
+        <div class="mono" style="font-size:11.5px;line-height:1.6">CTR1 ${hex(v.ctr1)} · CTR2 ${hex(v.ctr2)} · CBR1 ${v.cbr1}<br>CSAR ${hex(v.csar)} <span class="muted">“${TXT[k]}” (Flash)</span><br>CDAR ${hex(v.cdar)} · CLLR ${hex(v.cllr)} <b style="color:var(--dma)">${nx}</b></div></div>`;
+    }).join('');
+    const cols = ['var(--cpu)', 'var(--dma)', 'var(--flash)'];
+    $('#dst').innerHTML = dst.map(d => `<span style="display:inline-block;width:1.05em;text-align:center;border-bottom:2px solid ${d ? cols[d.n] : 'var(--line)'};${d ? 'color:' + cols[d.n] : 'color:var(--muted)'}">${d ? (d.c === ' ' ? '&nbsp;' : esc(d.c)) : '·'}</span>`).join('');
+  }
+  const tk = ticker(step, () => +$('#spd').value, draw);
+  tk.onStop = () => { $('#go').textContent = '▶ Start'; };
+  $('#go').onclick = () => { if (tk.running) { tk.stop(); $('#go').textContent = '▶ Start'; } else { if (done) reset(); tk.start(); $('#go').textContent = '❚❚ Pause'; } };
+  $('#stp').onclick = () => { tk.stop(); $('#go').textContent = '▶ Start'; if (done) reset(); step(); draw(); };
+  $('#rs').onclick = () => { tk.stop(); $('#go').textContent = '▶ Start'; reset(); };
+  $('#circ').onchange = draw;
+  reset();
+});
+
+/* =========================================================
+   7. Bug clinic
+   ========================================================= */
+mod('bugs', 'Bug clinic', 'Predict what goes wrong', el => {
+  const BUGS = [
+    { t: 'The disappearing status message', code:
+`void send_status(int temp) {
+  char msg[32];
+  int n = snprintf(msg, sizeof msg, "T=%d C\\r\\n", temp);
+  HAL_UART_Transmit_DMA(&huart2, (uint8_t *)msg, n);
+}   // ← returns right away`,
+      o: ['Works fine', 'Garbled or partial output, sometimes', 'Always HardFaults', 'Won\'t compile'], a: 1,
+      e: '<code>msg</code> lives on the <b>stack</b>. <code>HAL_UART_Transmit_DMA</code> only <i>starts</i> the transfer and returns at once, and so does <code>send_status</code>. The DMA keeps reading memory that the next function call is now using for its own variables. Fix: make the buffer <code>static</code> or global, and don\'t reuse it until <code>HAL_UART_TxCpltCallback</code>.' },
+    { t: 'The loop that never ends', code:
+`uint32_t done = 0;          // set to 1 in the DMA callback
+
+HAL_DMA_Start_IT(&hdma, src, dst, sizeof dst);
+while (done == 0) { }       // Release build, -O2`,
+      o: ['Exits as soon as the copy is complete', 'Hangs forever in Release, works in Debug', 'HardFaults'], a: 1,
+      e: 'Without <code>volatile</code>, the compiler may assume nothing in the loop changes <code>done</code>. It loads it once and spins forever. Debug (-O0) rereads memory each time, so the bug hides there. Fix: <code>volatile uint32_t done;</code> (<code>__IO</code> in ST code).' },
+    { t: 'Only a quarter arrived', code:
+`uint32_t src[64], dst[64];
+HAL_DMA_Start_IT(&hdma, (uint32_t)src, (uint32_t)dst, 64);`,
+      o: ['All 64 words copied', '16 words copied, no error', 'USEF error', 'DTEF error'], a: 1,
+      e: 'On the H5 the size argument (and <code>BNDT</code>) is in <b>bytes</b>. 64 bytes = 16 words. The transfer completes normally, with no error at all. Use <code>sizeof dst</code>.' },
+    { t: 'Two messages, back to back', code:
+`static char buf[64];
+strcpy(buf, "first message\\r\\n");
+HAL_UART_Transmit_DMA(&huart2, (uint8_t *)buf, 15);
+strcpy(buf, "second\\r\\n");
+HAL_UART_Transmit_DMA(&huart2, (uint8_t *)buf, 8);`,
+      o: ['Both messages appear', 'First arrives corrupted, second never appears', 'Only the second appears', 'HardFault'], a: 1,
+      e: 'The first DMA has sent maybe one byte when <code>strcpy</code> overwrites the buffer, so the rest of message 1 is taken from message 2\'s text. The second call returns <code>HAL_BUSY</code> (the UART is still busy) and nobody checks it. Fix: wait for <code>TxCplt</code> before touching the buffer, use two buffers, or queue the messages.' },
+    { t: 'Silence', code:
+`// forgot: __HAL_RCC_GPDMA1_CLK_ENABLE();
+HAL_NVIC_EnableIRQ(GPDMA1_Channel0_IRQn);
+HAL_DMA_Init(&hdma);
+HAL_DMA_Start_IT(&hdma, src, dst, sizeof dst);`,
+      o: ['Works, the clock is on by default', 'Nothing happens: no data, no callback, no error', 'HardFault in HAL_DMA_Init'], a: 1,
+      e: 'Peripheral clocks are off after reset. Writes to an unclocked peripheral are dropped and reads return 0. Nothing moves, nothing fires, and the HAL may even report OK. Register-playground preset: “GPDMA1 clock not enabled”.' },
+    { t: 'My own fast IRQ handler', code:
+`void GPDMA1_Channel0_IRQHandler(void) {
+  if (GPDMA1_Channel0->CSR & DMA_CSR_TCF) {
+    done = 1;
+  }
+}`,
+      o: ['Fine, and faster than the HAL', 'main() never runs again', 'The interrupt never fires'], a: 1,
+      e: 'Interrupt flags are not cleared automatically. <code>TCF</code> stays set, so the moment the handler returns the NVIC takes the interrupt again: an <b>interrupt storm</b>. Add <code>GPDMA1_Channel0-&gt;CFCR = DMA_CFCR_TCF;</code>.' },
+    { t: 'One letter', code:
+`/* stm32h5xx_it.c */
+void GPDMA1_Channel0_IRQhandler(void) {
+  HAL_DMA_IRQHandler(&handle_GPDMA1_Channel0);
+}`,
+      o: ['Works', 'Compiler error', 'CPU ends up in Default_Handler forever'], a: 2,
+      e: 'Lower-case <code>h</code>. This compiles and links fine, since it is just a new unused function. The vector table still points at the weak alias → <code>Default_Handler</code> → infinite loop. This is BootLab\'s weak-vs-strong lesson, and the reason to check names in the <code>.map</code> file.' },
+    { t: 'Is this a bug? (1)', code:
+`static const char banner[] = "STM32H533 ready\\r\\n";
+HAL_UART_Transmit_DMA(&huart2, (const uint8_t *)banner,
+                      sizeof banner - 1);`,
+      o: ['Bug: the DMA can\'t read Flash', 'Fine'], a: 1,
+      e: 'Fine. <code>banner</code> is in <code>.rodata</code> in Flash, and GPDMA can read Flash. The <code>DMA_FLASHToRAM</code> example does exactly that. It\'s also safe to return early, because the data never goes away.' },
+    { t: 'Is this a bug? (2)', code:
+`HAL_UART_Transmit_DMA(&huart2, txbuf, n);
+// Do I need to clean the data cache first?
+SCB_CleanDCache_by_Addr((uint32_t *)txbuf, n);`,
+      o: ['Yes, always before DMA TX', 'Not on the H533 for internal SRAM'], a: 1,
+      e: 'The Cortex-M33 has no built-in data cache, and the H5\'s DCACHE only sits in front of <b>external</b> memory. Internal SRAM is always coherent for the DMA. (On the STM32H7 or F7, Cortex-M7, this is a real and painful issue. Remember it if you ever move up.)' },
+    { t: 'Process it all at the end', code:
+`HAL_ADC_Start_DMA(&hadc1, (uint32_t *)buf, N);  // circular
+
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *h) {
+  filter(buf, N);   // takes a while
+}`,
+      o: ['Fine', 'Some samples are replaced by newer ones while filtering'], a: 1,
+      e: 'In circular mode the DMA has already wrapped and is overwriting <code>buf[0…]</code> while <code>filter()</code> runs. Use the half-complete callback for the first half and the complete callback for the second half (ping-pong). Try it in the “Circular & ping-pong” module.' }
+  ];
+  el.innerHTML = `<h1>Bug clinic</h1><p class="sub">Real mistakes, most of which compile without a warning. Predict the outcome first, then read why.</p><div id="bl"></div>`;
+  const bl = $('#bl');
+  BUGS.forEach((b, i) => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h3>${i + 1}. ${esc(b.t)}</h3><pre><code>${esc(b.code)}</code></pre><div class="row">${b.o.map((o, j) => `<button class="btn" data-j="${j}">${esc(o)}</button>`).join('')}</div><div class="ans"></div>`;
+    $$('button', c).forEach(btn => btn.onclick = () => {
+      const j = +btn.dataset.j, ok = j === b.a;
+      $$('button', c).forEach(x => { x.disabled = true; if (+x.dataset.j === b.a) { x.style.borderColor = 'var(--ok)'; x.style.color = 'var(--ok)'; } });
+      if (!ok) { btn.style.borderColor = 'var(--clash)'; btn.style.color = 'var(--clash)'; }
+      $('.ans', c).innerHTML = `<div class="callout ${ok ? 'ok' : 'warn'}">${ok ? '✓ Right.' : '✗ Not quite.'} ${b.e}</div>`;
+    });
+    bl.appendChild(c);
+  });
+  nextBtn(el, 7);
+});
+
+/* =========================================================
+   8. Quiz
+   ========================================================= */
+mod('quiz', 'Quiz', 'Check your mental model', el => {
+  const Q = [
+    ['The GPDMA copies 4 KB SRAM1 → SRAM2. The CPU runs from Flash (ICACHE on) with its variables in SRAM3. How much does the CPU slow down?', ['About 0%', 'About 50%', '100%: it waits for the DMA'], 0, 'Different masters using different slaves never contend. The bus matrix lets them run in parallel.'],
+    ['You copy <code>uint32_t buf[64]</code>. What goes in <code>BNDT</code>?', ['64', '256', '16'], 1, 'BNDT counts bytes on the H5: 64 × 4 = 256.'],
+    ['Memory → USART2 TX. What should <code>DINC</code> be?', ['1', '0'], 1, 'Every byte goes to the same <code>TDR</code> register, so the destination address must not move.'],
+    ['What paces a UART TX DMA transfer?', ['SWREQ = 1', 'The USART2_TX request line (REQSEL 24)', 'SysTick'], 1, 'The UART asks for one byte each time its TDR becomes empty. SWREQ is for memory-to-memory copies.'],
+    ['<code>TCF</code> is set and <code>TCIE = 1</code>, but your callback never runs. Most likely cause?', ['NVIC IRQ 27 not enabled', 'The GPDMA1 clock is off', 'BNDT too large'], 0, 'If the clock were off, TCF couldn\'t be set at all. The request reached the NVIC and stopped there.'],
+    ['Where in the vector table is GPDMA1 Channel 0\'s handler?', ['Entry 27', 'Entry 43', 'Entry 16'], 1, 'The 16 system exceptions come first: 16 + 27 = 43, at offset 43 × 4 = 0xAC.'],
+    ['<code>HAL_UART_Transmit_DMA()</code> returned <code>HAL_OK</code>. Has the message been sent?', ['Yes', 'No, it has only started'], 1, 'It returns immediately. The message is done at <code>HAL_UART_TxCpltCallback</code>. Don\'t touch the buffer before then.'],
+    ['<code>CDAR = 0x20000042</code> with <code>DDW</code> = word. On EN = 1 you get…', ['DTEF', 'USEF', 'A normal transfer'], 1, 'A misaligned address for the configured width is a user setting error. The channel doesn\'t start.'],
+    ['Why use the half-transfer interrupt in circular mode?', ['To double the speed', 'To process one half while the DMA fills the other', 'It is required by the HAL'], 1, 'Ping-pong buffering gives you half a buffer of time to process before the data is overwritten.'],
+    ['On the H5, circular mode is implemented as…', ['A CIRC bit in CCR', 'A linked list whose last node points to the first', 'Software restarting the DMA in the TC callback'], 1, 'The GPDMA has no CIRC bit. <code>HAL_DMAEx_List_SetCircularMode()</code> links the last node back to the head.'],
+    ['After TC in normal (non-list) mode, <code>CCR.EN</code> is…', ['Still 1', 'Cleared by hardware'], 1, 'The channel disables itself and sets IDLEF. To run again, reprogram it and set EN.'],
+    ['How do you fill a 1 KB buffer with zeros using DMA?', ['SINC = 0, source = one zero word, DINC = 1', 'DINC = 0', 'Not possible'], 0, 'With a fixed source address the same value is written everywhere: a hardware memset.'],
+    ['The DMA callback runs in…', ['A separate thread on the DMA', 'Interrupt context on the CPU', 'The DMA\'s own core'], 1, 'The DMA runs no code. The callback is ordinary CPU code called from the IRQ handler, so keep it short.']
+  ];
+  el.innerHTML = `<h1>Quiz</h1><p class="sub">${Q.length} questions. Each answer explains itself.</p><div class="card" id="score"></div><div id="ql"></div>`;
+  const picks = {};
+  const score = () => { const n = Object.entries(picks).filter(([i, p]) => Q[i][2] === p).length; $('#score').innerHTML = `<b>Score: ${n} / ${Q.length}</b> <span class="muted small">(${Object.keys(picks).length} answered)</span>`; };
+  Q.forEach(([q, o, a, e], i) => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h3>Q${i + 1}. ${q}</h3><div class="row">${o.map((x, j) => `<button class="btn" data-j="${j}">${x}</button>`).join('')}</div><div class="ans"></div>`;
+    $$('button', c).forEach(b => b.onclick = () => {
+      const j = +b.dataset.j; picks[i] = j;
+      $$('button', c).forEach(x => { x.disabled = true; if (+x.dataset.j === a) { x.style.borderColor = 'var(--ok)'; x.style.color = 'var(--ok)'; } });
+      if (j !== a) { b.style.borderColor = 'var(--clash)'; b.style.color = 'var(--clash)'; }
+      $('.ans', c).innerHTML = `<div class="callout ${j === a ? 'ok' : 'warn'}" style="margin-bottom:0">${e}</div>`;
+      score();
+    });
+    $('#ql').appendChild(c);
+  });
+  score();
+  nextBtn(el, 8);
+});
+
+/* =========================================================
+   9. On the real board
+   ========================================================= */
+mod('board', 'Then on the board', 'Your hands-on path with the Cube examples', el => {
+  const P = 'STM32CubeH5_v1.5.0/Projects';
+  const S = [
+    ['1', 'Memory → memory', `${P}/NUCLEO-H533RE/Examples/DMA/DMA_FLASHToRAM`, 'Build it as-is. Break on <code>HAL_DMA_Start_IT</code>, open the <b>SFRs</b> view → GPDMA1 → Channel 0, then step over and watch <code>CBR1</code> go to 0. Break in <code>GPDMA1_Channel0_IRQHandler</code>. Then try the playground\'s bugs for real (BNDT = 32, no NVIC).'],
+    ['2', 'Prove the CPU keeps running', 'your own copy of DMA_FLASHToRAM', 'Copy 32 KB SRAM1 → SRAM2 while the main loop counts. Time it with DWT (snippet below). Then compare with <code>memcpy</code>. This is Module 1, measured.'],
+    ['3', 'UART TX / RX with DMA', `${P}/NUCLEO-H563ZI/Examples/UART/UART_TwoBoards_ComDMAlinkedlist (reference)`, 'No H533 version exists. Generate USART2 + GPDMA in CubeMX. TX: <code>HAL_UART_Transmit_DMA</code>. RX: <code>HAL_UARTEx_ReceiveToIdle_DMA</code> for lines of unknown length.'],
+    ['4', 'Circular ADC stream', `${P}/NUCLEO-H533RE/Examples/ADC/ADC_MultiChannelSingleConversion`, 'It already uses a self-linked list (circular). Make the buffer bigger and add half/complete callbacks: Module 5 on real silicon.'],
+    ['5', 'Timer → DMA → GPIO', 'CubeMX: TIM2 update request + GPDMA', 'Blink LD2 (PA5) by DMA-writing a table into <code>GPIOA-&gt;BSRR</code>. Halt the CPU in the debugger: it keeps blinking.'],
+    ['6', 'Linked list & data handling', `${P}/NUCLEO-H563ZI/Examples/DMA/DMA_LinkedList, DMA_DataHandling`, 'Same GPDMA IP. Port them by fixing the LED pins and the startup file.'],
+    ['7', 'No HAL at all', `${P}/NUCLEO-H503RB/Examples_LL/DMA/DMA_CopyFromFlashToMemory_Init`, 'Then write it yourself with the code from the Register playground.'],
+    ['8', 'Capstone', 'your Ux_Device_CDC_Counter project', 'ADC or UART RX by circular DMA into a ping-pong buffer, with each finished half sent over USB CDC.']
+  ];
+  el.innerHTML = `<h1>Then on the board</h1><p class="sub">Each module here maps to a step on your NUCLEO-H533RE. Do them in order. The paths are inside your Cube package folder.</p>
+  <div class="card"><table class="t"><tr><th>#</th><th>Step</th><th>Start from</th><th>What to do</th></tr>
+  ${S.map(s => `<tr><td><b>${s[0]}</b></td><td style="white-space:nowrap"><b>${s[1]}</b></td><td class="mono" style="font-size:11.5px;max-width:260px;word-break:break-all">${s[2]}</td><td class="small">${s[3]}</td></tr>`).join('')}</table></div>
+  <div class="grid2">
+    <div class="card"><h3>Step 2: cycle counting with DWT</h3><pre><code>DCB->DEMCR |= DCB_DEMCR_TRCENA_Msk;   // enable trace/DWT
+DWT->CYCCNT = 0;
+DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
+
+uint32_t t0 = DWT->CYCCNT;
+HAL_DMA_Start_IT(&amp;hdma, (uint32_t)a, (uint32_t)b, sizeof b);
+uint32_t work = 0;
+while (!done) { work++; }             // done: volatile, set in callback
+uint32_t dma_cycles = DWT->CYCCNT - t0;
+/* compare: t0 = CYCCNT; memcpy(b, a, sizeof b); … */</code></pre></div>
+    <div class="card"><h3>Debugger views that make DMA visible</h3>
+      <p class="small"><b>SFRs</b> view: GPDMA1 → Channel 0 shows <code>CSAR</code>, <code>CDAR</code>, <code>CBR1</code> and <code>CSR</code>, the same registers as the playground.</p>
+      <p class="small"><b>Memory</b> browser on <code>&amp;aDST_Buffer</code>: pause mid-transfer (large buffer, low priority) and you will catch it half-filled.</p>
+      <p class="small"><b>Live Expressions</b>: watch <code>work</code> and <code>done</code> update while the target runs.</p>
+      <p class="small"><b>Fault / hang</b>: if PC is in <code>Default_Handler</code>, read <code>SCB-&gt;ICSR &amp; 0x1FF</code> (VECTACTIVE). 43 means GPDMA1 Channel 0.</p></div>
+  </div>`;
+});
+
+/*__MODULES_END__*/
+
+/* ================= boot ================= */
+const nav = $('#navlist'), main = $('#main');
+MODULES.forEach((m, i) => {
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="n">${i}</span><span>${esc(m.title)}<br><span class="muted" style="font-size:11.5px;font-weight:400">${esc(m.sub)}</span></span>`;
+  b.onclick = () => show(i);
+  nav.appendChild(b);
+});
+let cur = -1;
+function show(i) {
+  cleanups.forEach(f => { try { f(); } catch (e) {} }); cleanups = [];
+  cur = i; main.innerHTML = '';
+  $$('#navlist button').forEach((b, j) => b.classList.toggle('on', j === i));
+  MODULES[i].render(main);
+  if (MODULES[i].id === 'overview') nextBtn(main, 0);
+  history.replaceState(null, '', '#' + MODULES[i].id);
+  window.scrollTo(0, 0);
+}
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight' && cur < MODULES.length - 1) show(cur + 1);
+  if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
+});
+const start = MODULES.findIndex(m => '#' + m.id === location.hash);
+show(start >= 0 ? start : 0);
+</script>
+</body>
+</html>

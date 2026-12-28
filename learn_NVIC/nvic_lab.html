@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIC Lab · STM32H533</title>
+<style>
+:root{
+  --bg:#f6f6f3;--panel:#ffffff;--ink:#1d1d1f;--muted:#6b6b72;--line:#e2e2de;--code-bg:#f1f1ed;
+  --cpu:#2f6fdb;--dma:#d98200;--clash:#d23c3c;--ok:#2a9a57;--flash:#8a4fd1;--sram:#0e959b;--periph:#3d8c3d;--irq:#c2410c;--accent:#c2410c;--idle:#d9d9d4;--ovh:#8d8d96;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131315;--panel:#1c1c1f;--ink:#ececf1;--muted:#9a9aa4;--line:#2f2f35;--code-bg:#26262b;
+  --cpu:#5b93f5;--dma:#f2a43a;--clash:#f06464;--ok:#4cc47e;--flash:#b083f0;--sram:#36c4ca;--periph:#6cc46c;--irq:#fb8a4c;--accent:#fb8a4c;--idle:#3a3a40;--ovh:#77777f;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:250px 1fr}
+#nav{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:18px 12px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--irq),var(--cpu));color:#fff;font-weight:700;font-size:11px;display:grid;place-items:center;flex:none}
+.brand small{display:block;color:var(--muted);font-size:12px}
+#navlist{display:flex;flex-direction:column;gap:2px}
+#navlist button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;line-height:1.3}
+#navlist button .n{color:var(--muted);font-variant-numeric:tabular-nums;width:16px;flex:none}
+#navlist button.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+#navlist button.on .n{color:var(--accent)}
+#navlist button:hover:not(.on){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.navfoot{margin-top:auto;font-size:12px;color:var(--muted);padding:0 8px}
+a{color:var(--accent)}
+main{padding:28px 36px 90px;max-width:1200px;width:100%}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:820px}
+h2{font-size:18px;margin:26px 0 10px}
+h3{font-size:15px;margin:0 0 10px}
+p{margin:0 0 10px;max-width:860px}
+ul{margin:0 0 10px;padding-left:20px} li{margin-bottom:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g-wide{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+@media (max-width:1050px){.grid2,.grid3,.g-wide{grid-template-columns:1fr}body{grid-template-columns:1fr}#nav{position:static;height:auto}}
+code,.mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.87em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{background:var(--code-bg);padding:12px 14px;border-radius:8px;overflow:auto;font-size:12.5px;line-height:1.5;margin:8px 0}
+pre code{background:none;padding:0;font-size:inherit}
+.btn{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.on{background:color-mix(in srgb,var(--accent) 16%,var(--panel));border-color:var(--accent);color:var(--accent);font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{font-size:12.5px;padding:3px 9px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer}
+select,input[type=text],input[type=number]{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+input[type=number]{width:64px}
+.callout{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel));padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.warn{border-color:var(--clash);background:color-mix(in srgb,var(--clash) 8%,var(--panel))}
+.callout.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--panel))}
+.callout.cpu{border-color:var(--cpu);background:color-mix(in srgb,var(--cpu) 8%,var(--panel))}
+.stats{display:flex;gap:22px;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column;min-width:90px}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t td,table.t th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.t th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.t tr.sel td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+table.t.click tbody tr{cursor:pointer}
+table.t.click tbody tr:hover td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:900px){.steps3{grid-template-columns:1fr}}
+.step3{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.step3 .k{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+canvas{display:block;width:100%}
+svg text{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.log{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;background:var(--code-bg);border-radius:8px;padding:8px 10px;height:190px;overflow:auto;white-space:pre-wrap}
+.log .e-irq{color:var(--irq)} .log .e-err{color:var(--clash)} .log .e-ok{color:var(--ok)} .log .e-cpu{color:var(--cpu)} .log .e-m{color:var(--muted)}
+.kbd{font-family:"SF Mono",ui-monospace,monospace;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px}
+.next{margin-top:26px;display:flex;justify-content:flex-end}
+.flag{display:inline-block;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;padding:2px 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted);margin:0 4px 4px 0}
+.flag.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.flag.on.irq{background:var(--irq);border-color:var(--irq)}
+.flag.on.err{background:var(--clash);border-color:var(--clash)}
+.led{width:22px;height:22px;border-radius:50%;background:#2a3a2a;border:2px solid var(--line);display:inline-block;vertical-align:middle;transition:background .08s}
+.led.on{background:#39e26b;box-shadow:0 0 12px #39e26b}
+/* code listing */
+.lst{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--code-bg);border-radius:8px;padding:6px 0;margin:6px 0}
+.lst div{padding:1px 12px;white-space:pre;display:flex;gap:10px;align-items:center}
+.lst div .ad{color:var(--muted);font-size:11px}
+.lst div .cm{color:var(--muted);margin-left:auto;font-size:11.5px}
+.lst div.cur{background:color-mix(in srgb,var(--cpu) 22%,transparent)}
+.lst.isr div.cur{background:color-mix(in srgb,var(--irq) 26%,transparent)}
+.lst div.off{opacity:.4;text-decoration:line-through}
+.lst div .zap{font-size:11px;padding:0 6px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.lst div .zap.on{background:var(--irq);color:#fff;border-color:var(--irq)}
+/* clock strip */
+.strip{display:grid;grid-template-columns:64px repeat(36,1fr);gap:2px;align-items:stretch}
+.strip .rl{font-size:11px;font-weight:700;color:var(--muted);display:flex;align-items:center;text-transform:uppercase;letter-spacing:.04em}
+.strip .c{height:64px;border-radius:3px;background:var(--code-bg);font-family:"SF Mono",ui-monospace,monospace;font-size:9.5px;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;color:var(--ink)}
+.strip .c.n{height:46px}
+.strip .c.main{background:color-mix(in srgb,var(--cpu) 30%,var(--panel))}
+.strip .c.isr{background:color-mix(in srgb,var(--irq) 38%,var(--panel))}
+.strip .c.hw{background:color-mix(in srgb,var(--ovh) 45%,var(--panel))}
+.strip .c.p{background:color-mix(in srgb,var(--irq) 22%,var(--panel));font-weight:700;color:var(--irq)}
+.strip .c.go{background:var(--irq);color:#fff;font-weight:700}
+.strip .c.now{outline:2px solid var(--ink);outline-offset:-2px}
+table.rg td{padding:3px 8px;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px;border-bottom:1px solid var(--line)}
+table.rg td:first-child{color:var(--muted)}
+table.rg td.chg{color:var(--irq);font-weight:700}
+table.rg tr.sp td{background:color-mix(in srgb,var(--irq) 12%,transparent)}
+/* bit grid */
+.bits{display:grid;grid-template-columns:70px repeat(32,1fr);gap:2px;font-family:"SF Mono",ui-monospace,monospace;font-size:10px}
+.bits .b{height:20px;border-radius:3px;background:var(--code-bg);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.bits .b.na{opacity:.35;background:repeating-linear-gradient(45deg,var(--code-bg),var(--code-bg) 3px,transparent 3px,transparent 6px)}
+.bits .b.hit{background:var(--irq);color:#fff;font-weight:700}
+.bits .lbl{display:flex;align-items:center;font-size:11px;color:var(--ink)}
+.byte{display:inline-grid;grid-template-columns:repeat(8,34px);gap:3px;font-family:"SF Mono",ui-monospace,monospace;font-size:12px;text-align:center}
+.byte div{padding:6px 0;border-radius:4px;background:var(--code-bg)}
+.byte div.pre{background:color-mix(in srgb,var(--irq) 30%,var(--panel))}
+.byte div.subp{background:color-mix(in srgb,var(--cpu) 28%,var(--panel))}
+.byte div.na{opacity:.45}
+.byte div.k{background:none;color:var(--muted);font-size:10.5px;padding:0}
+/* bugs & quiz */
+.bug{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.bug h3{margin:0 0 6px}
+.bug .k{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-top:8px}
+.qopt{display:block;width:100%;text-align:left;margin:6px 0;font:inherit;font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.qopt:hover:not(:disabled){border-color:var(--accent)}
+.qopt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel))}
+.qopt.wrong{border-color:var(--clash);background:color-mix(in srgb,var(--clash) 10%,var(--panel))}
+.banner{padding:10px 14px;border-radius:8px;font-weight:600;margin-top:10px}
+.banner.bad{background:color-mix(in srgb,var(--clash) 14%,var(--panel));color:var(--clash)}
+.banner.good{background:color-mix(in srgb,var(--ok) 14%,var(--panel));color:var(--ok)}
+.banner.info{background:color-mix(in srgb,var(--cpu) 12%,var(--panel));color:var(--cpu)}
+</style>
+</head>
+<body>
+<aside id="nav">
+  <div class="brand"><div class="logo">NVIC</div><div><b>NVIC Lab</b><small>STM32H533 · Cortex-M33</small></div></div>
+  <div id="navlist"></div>
+  <div class="navfoot">A simulator for learning. It never talks to your board.<br>Keys: <span class="kbd">←</span> <span class="kbd">→</span> change module.<br><br>Companion to <a href="../learn_dma/dma_lab.html">DMA Lab</a>.</div>
+</aside>
+<main id="main"></main>
+
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const hex = (v, w = 8) => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(w, '0');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const MODULES = [];
+let cleanups = [];
+function onCleanup(f) { cleanups.push(f); }
+function mod(id, title, sub, render) { MODULES.push({ id, title, sub, render }); }
+function later(f, ms) { const h = setTimeout(f, ms); onCleanup(() => clearTimeout(h)); return h; }
+
+/* rAF-driven ticker: rate() steps per second; step() returns false to stop; draw() once per frame */
+function ticker(step, rate, draw) {
+  let acc = 0, last = performance.now(), running = false, raf, onStop = null;
+  const frame = t => {
+    const dt = Math.min(100, t - last); last = t;
+    if (running) {
+      acc += dt * rate() / 1000;
+      let n = Math.floor(acc); acc -= n; n = Math.min(n, 400);
+      for (let i = 0; i < n; i++) if (step() === false) { running = false; acc = 0; onStop && onStop(); break; }
+      draw();
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  onCleanup(() => cancelAnimationFrame(raf));
+  return {
+    start() { running = true; last = performance.now(); },
+    stop() { running = false; },
+    get running() { return running; },
+    set onStop(f) { onStop = f; }
+  };
+}
+function setupCanvas(cv, h) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 800;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+function nextBtn(el) {
+  const i = cur;
+  if (i + 1 >= MODULES.length) return;
+  const d = document.createElement('div'); d.className = 'next';
+  d.innerHTML = `<button class="btn primary">Next: ${esc(MODULES[i + 1].title)} →</button>`;
+  d.firstChild.onclick = () => show(i + 1);
+  el.appendChild(d);
+}
+
+/* ================= chip data (from stm32h533xx.h, STM32CubeH5 v1.5.0) ================= */
+const IRQS = [[-15,"Reset","Reset Vector, invoked on Power up and warm reset"],[-14,"NonMaskableInt","Non maskable Interrupt, cannot be stopped or preempted"],[-13,"HardFault","Hard Fault, all classes of Fault"],[-12,"MemoryManagement","Memory Management, MPU mismatch, including Access Violation"],[-11,"BusFault","Bus Fault, Pre-Fetch-, Memory Access Fault, other address/memory"],[-10,"UsageFault","Usage Fault, i.e. Undef Instruction, Illegal State Transition"],[-9,"SecureFault","Secure Fault"],[-5,"SVCall","System Service Call via SVC instruction"],[-4,"DebugMonitor","Debug Monitor"],[-2,"PendSV","Pendable request for system service"],[-1,"SysTick","System Tick Timer"],[0,"WWDG","Window WatchDog interrupt"],[1,"PVD_AVD","PVD/AVD through EXTI Line detection Interrupt"],[2,"RTC","RTC non-secure interrupt"],[3,"RTC_S","RTC secure interrupt"],[4,"TAMP","Tamper global interrupt"],[5,"RAMCFG","RAMCFG global interrupt"],[6,"FLASH","FLASH non-secure global interrupt"],[7,"FLASH_S","FLASH secure global interrupt"],[8,"GTZC","Global TrustZone Controller interrupt"],[9,"RCC","RCC non secure global interrupt"],[10,"RCC_S","RCC secure global interrupt"],[11,"EXTI0","EXTI Line0 interrupt"],[12,"EXTI1","EXTI Line1 interrupt"],[13,"EXTI2","EXTI Line2 interrupt"],[14,"EXTI3","EXTI Line3 interrupt"],[15,"EXTI4","EXTI Line4 interrupt"],[16,"EXTI5","EXTI Line5 interrupt"],[17,"EXTI6","EXTI Line6 interrupt"],[18,"EXTI7","EXTI Line7 interrupt"],[19,"EXTI8","EXTI Line8 interrupt"],[20,"EXTI9","EXTI Line9 interrupt"],[21,"EXTI10","EXTI Line10 interrupt"],[22,"EXTI11","EXTI Line11 interrupt"],[23,"EXTI12","EXTI Line12 interrupt"],[24,"EXTI13","EXTI Line13 interrupt"],[25,"EXTI14","EXTI Line14 interrupt"],[26,"EXTI15","EXTI Line15 interrupt"],[27,"GPDMA1_Channel0","GPDMA1 Channel 0 global interrupt"],[28,"GPDMA1_Channel1","GPDMA1 Channel 1 global interrupt"],[29,"GPDMA1_Channel2","GPDMA1 Channel 2 global interrupt"],[30,"GPDMA1_Channel3","GPDMA1 Channel 3 global interrupt"],[31,"GPDMA1_Channel4","GPDMA1 Channel 4 global interrupt"],[32,"GPDMA1_Channel5","GPDMA1 Channel 5 global interrupt"],[33,"GPDMA1_Channel6","GPDMA1 Channel 6 global interrupt"],[34,"GPDMA1_Channel7","GPDMA1 Channel 7 global interrupt"],[35,"IWDG","IWDG global interrupt"],[36,"SAES","Secure AES global interrupt"],[37,"ADC1","ADC1 global interrupt"],[38,"DAC1","DAC1 global interrupt"],[39,"FDCAN1_IT0","FDCAN1 interrupt 0"],[40,"FDCAN1_IT1","FDCAN1 interrupt 1"],[41,"TIM1_BRK","TIM1 Break interrupt"],[42,"TIM1_UP","TIM1 Update interrupt"],[43,"TIM1_TRG_COM","TIM1 Trigger and Commutation interrupt"],[44,"TIM1_CC","TIM1 Capture Compare interrupt"],[45,"TIM2","TIM2 global interrupt"],[46,"TIM3","TIM3 global interrupt"],[47,"TIM4","TIM4 global interrupt"],[48,"TIM5","TIM5 global interrupt"],[49,"TIM6","TIM6 global interrupt"],[50,"TIM7","TIM7 global interrupt"],[51,"I2C1_EV","I2C1 Event interrupt"],[52,"I2C1_ER","I2C1 Error interrupt"],[53,"I2C2_EV","I2C2 Event interrupt"],[54,"I2C2_ER","I2C2 Error interrupt"],[55,"SPI1","SPI1 global interrupt"],[56,"SPI2","SPI2 global interrupt"],[57,"SPI3","SPI3 global interrupt"],[58,"USART1","USART1 global interrupt"],[59,"USART2","USART2 global interrupt"],[60,"USART3","USART3 global interrupt"],[61,"UART4","UART4 global interrupt"],[62,"UART5","UART5 global interrupt"],[63,"LPUART1","LPUART1 global interrupt"],[64,"LPTIM1","LPTIM1 global interrupt"],[65,"TIM8_BRK","TIM8 Break interrupt"],[66,"TIM8_UP","TIM8 Update interrupt"],[67,"TIM8_TRG_COM","TIM8 Trigger and Commutation interrupt"],[68,"TIM8_CC","TIM8 Capture Compare interrupt"],[69,"ADC2","ADC2 global interrupt"],[70,"LPTIM2","LPTIM2 global interrupt"],[71,"TIM15","TIM15 global interrupt"],[74,"USB_DRD_FS","USB FS global interrupt"],[75,"CRS","CRS global interrupt"],[76,"UCPD1","UCPD1 global interrupt"],[77,"FMC","FMC global interrupt"],[78,"OCTOSPI1","OctoSPI1 global interrupt"],[79,"SDMMC1","SDMMC1 global interrupt"],[80,"I2C3_EV","I2C3 event interrupt"],[81,"I2C3_ER","I2C3 error interrupt"],[82,"SPI4","SPI4 global interrupt"],[85,"USART6","USART6 global interrupt"],[90,"GPDMA2_Channel0","GPDMA2 Channel 0 global interrupt"],[91,"GPDMA2_Channel1","GPDMA2 Channel 1 global interrupt"],[92,"GPDMA2_Channel2","GPDMA2 Channel 2 global interrupt"],[93,"GPDMA2_Channel3","GPDMA2 Channel 3 global interrupt"],[94,"GPDMA2_Channel4","GPDMA2 Channel 4 global interrupt"],[95,"GPDMA2_Channel5","GPDMA2 Channel 5 global interrupt"],[96,"GPDMA2_Channel6","GPDMA2 Channel 6 global interrupt"],[97,"GPDMA2_Channel7","GPDMA2 Channel 7 global interrupt"],[103,"FPU","FPU global interrupt"],[104,"ICACHE","Instruction cache global interrupt"],[105,"DCACHE1","Data cache global interrupt"],[108,"DCMI_PSSI","DCMI/PSSI global interrupt"],[109,"FDCAN2_IT0","FDCAN2 interrupt 0"],[110,"FDCAN2_IT1","FDCAN2 interrupt 1"],[113,"DTS","DTS global interrupt"],[114,"RNG","RNG global interrupt"],[115,"OTFDEC1","OTFDEC1 global interrupt"],[116,"AES","AES global interrupt"],[117,"HASH","HASH global interrupt"],[118,"PKA","PKA global interrupt"],[119,"CEC","CEC-HDMI global interrupt"],[120,"TIM12","TIM12 global interrupt"],[123,"I3C1_EV","I3C1 event interrupt"],[124,"I3C1_ER","I3C1 error interrupt"],[131,"I3C2_EV","I3C2 Event interrupt"],[132,"I3C2_ER","I3C2 Error interrupt"]];
+const CORE_HANDLER = { Reset:'Reset_Handler', NonMaskableInt:'NMI_Handler', HardFault:'HardFault_Handler', MemoryManagement:'MemManage_Handler', BusFault:'BusFault_Handler', UsageFault:'UsageFault_Handler', SecureFault:'SecureFault_Handler', SVCall:'SVC_Handler', DebugMonitor:'DebugMon_Handler', PendSV:'PendSV_Handler', SysTick:'SysTick_Handler' };
+const handlerName = (n, name) => n < 0 ? CORE_HANDLER[name] : name + '_IRQHandler';
+const VTOR = 0x08000000;
+const vecAddr = n => VTOR + 4 * (n + 16);
+
+/* =========================================================
+   0. Big picture
+   ========================================================= */
+mod('overview', 'Big picture', 'What the NVIC is and where it sits', el => {
+  el.innerHTML = `
+  <h1>Interrupts and the NVIC</h1>
+  <p class="sub">An interrupt is a peripheral asking the CPU to stop what it is doing, run a short function, and then carry on. The <b>NVIC</b> (Nested Vectored Interrupt Controller) is the hardware that receives these requests and decides which one the CPU handles, and when.</p>
+
+  <div class="card">
+    <h3>Click a peripheral to raise its interrupt</h3>
+    <div id="ovsvg"></div>
+    <div id="ovmsg" class="small" style="min-height:46px;margin-top:6px"></div>
+  </div>
+
+  <div class="steps3">
+    <div class="step3"><div class="k" style="color:var(--periph)">1 · Peripheral</div>Something happens (a transfer finishes, a byte arrives, a pin changes). The peripheral sets a <b>flag</b> bit in one of its own registers. If that event's interrupt enable bit is set, it drives its <b>IRQ line</b> high.</div>
+    <div class="step3"><div class="k" style="color:var(--irq)">2 · NVIC</div>On every clock it latches the <b>pending</b> bit, ignores lines that are disabled or masked, and picks the most urgent request. Then it compares that request with what the CPU is running now.</div>
+    <div class="step3"><div class="k" style="color:var(--cpu)">3 · CPU</div>If the request wins, the CPU finishes its current instruction. The hardware saves 8 registers, reads the handler address from the <b>vector table</b> and jumps there. When the handler returns, everything is restored.</div>
+  </div>
+
+  <div class="callout cpu" style="margin-top:16px"><b>"Is the NVIC triggered on every CPU cycle?"</b> The NVIC <i>is clocked</i>: it samples its inputs every cycle. But it is its own block of logic, so the CPU spends <b>zero</b> instructions on it. While no interrupt is pending, <code>main()</code> runs at full speed. The only cost appears when an interrupt is actually taken: about 12 cycles to enter, your handler, and about 10 cycles to return. The next module shows this clock by clock.</div>
+
+  <h2>Vocabulary</h2>
+  <div class="card"><table class="t">
+    <tr><th style="width:190px">Term</th><th>Meaning</th></tr>
+    <tr><td><b>IRQ line</b></td><td>A wire from one peripheral (or one event group) into the NVIC. The STM32H533 uses IRQ numbers 0–132.</td></tr>
+    <tr><td><b>IRQn</b></td><td>The CMSIS enum for that number, for example <code>GPDMA1_Channel0_IRQn = 27</code>. Core exceptions are negative: <code>SysTick_IRQn = -1</code>.</td></tr>
+    <tr><td><b>Exception number</b></td><td>IRQn + 16. The first 16 slots belong to the core (Reset, HardFault, SysTick…). While a handler runs, the CPU's <code>IPSR</code> register holds this number.</td></tr>
+    <tr><td><b>Vector table</b></td><td>An array of handler addresses at the start of Flash (<code>VTOR = 0x08000000</code>). Entry <i>k</i> is at <code>0x08000000 + 4·k</code>. You built this in BootLab.</td></tr>
+    <tr><td><b>ISR / handler</b></td><td>The C function that runs, for example <code>GPDMA1_Channel0_IRQHandler</code>. Defining it as a strong symbol overrides the weak <code>Default_Handler</code> alias.</td></tr>
+    <tr><td><b>Pending</b></td><td>"Requested but not started yet." The NVIC holds one latched bit per IRQ (<code>ISPR</code>).</td></tr>
+    <tr><td><b>Active</b></td><td>"Its handler has started and hasn't returned" (<code>IABR</code>). It stays active even while preempted by something more urgent.</td></tr>
+    <tr><td><b>Enabled</b></td><td>The NVIC is allowed to start this IRQ's handler (<code>ISER</code>, set by <code>NVIC_EnableIRQ</code>).</td></tr>
+    <tr><td><b>Priority</b></td><td>4 bits on the H5, so 0–15. <b>Lower number = more urgent.</b> Only a strictly more urgent interrupt can preempt a running one.</td></tr>
+    <tr><td><b>PRIMASK / BASEPRI</b></td><td>CPU registers that mask interrupts. <code>__disable_irq()</code> sets PRIMASK and blocks all configurable interrupts. BASEPRI blocks only those at or below a chosen priority.</td></tr>
+    <tr><td><b>Tail-chaining</b></td><td>Going straight from one handler to the next pending one without restoring and re-saving the registers.</td></tr>
+    <tr><td><b>EXC_RETURN</b></td><td>A special value (<code>0xFFFFFFxx</code>) that the hardware puts in LR on entry. When the handler executes <code>BX lr</code> with it, the hardware performs the return.</td></tr>
+  </table></div>
+
+  <div class="callout">From BootLab you already know the vector table, <code>Default_Handler</code>, and weak vs strong symbols. From DMA Lab you know <code>TCF</code>/<code>TCIE</code>. This lab covers the hardware between those two: how a flag becomes a jump.</div>`;
+
+  const P = [
+    { n:'TIM2', flag:'SR.UIF', irq:45, prio:5, col:'periph' },
+    { n:'GPDMA1 Ch0', flag:'CSR.TCF', irq:27, prio:0, col:'dma' },
+    { n:'EXTI13 (button)', flag:'FPR1.FPIF13', irq:24, prio:2, col:'flash' },
+    { n:'USART2', flag:'ISR.RXNE', irq:59, prio:5, col:'sram' },
+  ];
+  const IRQNAME = { 45:'TIM2', 27:'GPDMA1_Channel0', 24:'EXTI13', 59:'USART2' };
+  let st = { who: -1, stage: 0 }, timers = [];
+  const clear = () => { timers.forEach(clearTimeout); timers = []; };
+  onCleanup(clear);
+  const svg = $('#ovsvg'), msg = $('#ovmsg');
+  function draw() {
+    const on = (i, s) => st.who === i && st.stage >= s;
+    const ink = css('ink'), line = css('line'), mut = css('muted'), irq = css('irq'), cpu = css('cpu'), pan = css('panel'), cb = css('code-bg');
+    let s = `<svg viewBox="0 0 900 290" width="100%" style="max-width:900px">`;
+    P.forEach((p, i) => {
+      const y = 22 + i * 64, c = css(p.col);
+      s += `<g style="cursor:pointer" data-i="${i}">
+        <rect x="10" y="${y}" width="180" height="48" rx="8" fill="${on(i,0) ? c : pan}" fill-opacity="${on(i,0) ? .18 : 1}" stroke="${c}" stroke-width="1.6"/>
+        <text x="22" y="${y + 20}" font-size="13.5" font-weight="700" fill="${ink}">${p.n}</text>
+        <text x="22" y="${y + 37}" font-size="11.5" fill="${on(i,0) ? c : mut}" font-family="ui-monospace,monospace">${p.flag} = ${on(i,0) && st.stage < 4 ? 1 : 0}</text></g>
+        <line x1="190" y1="${y + 24}" x2="330" y2="${y + 24}" stroke="${on(i,0) && st.stage < 4 ? irq : line}" stroke-width="${on(i,0) && st.stage < 4 ? 3 : 2}"/>
+        <text x="260" y="${y + 17}" font-size="11" text-anchor="middle" fill="${mut}">IRQ ${p.irq}</text>
+        <circle cx="395" cy="${y + 24}" r="8" fill="${on(i,1) && st.stage < 3 ? irq : cb}" stroke="${line}"/>
+        <circle cx="465" cy="${y + 24}" r="8" fill="${css('ok')}" fill-opacity=".85"/>
+        <text x="535" y="${y + 28}" font-size="12.5" text-anchor="middle" fill="${ink}" font-family="ui-monospace,monospace">${p.prio}</text>
+        <circle cx="595" cy="${y + 24}" r="8" fill="${on(i,3) && st.stage < 4 ? css('cpu') : cb}" stroke="${line}"/>`;
+    });
+    s += `<rect x="330" y="4" width="300" height="276" rx="10" fill="none" stroke="${irq}" stroke-width="1.6"/>
+      <text x="345" y="275" font-size="12" font-weight="700" fill="${irq}">NVIC</text>
+      <text x="395" y="16" font-size="10.5" text-anchor="middle" fill="${mut}">pending</text>
+      <text x="465" y="16" font-size="10.5" text-anchor="middle" fill="${mut}">enabled</text>
+      <text x="535" y="16" font-size="10.5" text-anchor="middle" fill="${mut}">priority</text>
+      <text x="595" y="16" font-size="10.5" text-anchor="middle" fill="${mut}">active</text>
+      <line x1="630" y1="145" x2="690" y2="145" stroke="${st.stage === 2 ? irq : line}" stroke-width="${st.stage === 2 ? 3 : 2}" marker-end="url(#ah)"/>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${mut}"/></marker></defs>
+      <rect x="690" y="70" width="200" height="150" rx="10" fill="${pan}" stroke="${cpu}" stroke-width="1.6"/>
+      <text x="705" y="94" font-size="13.5" font-weight="700" fill="${ink}">Cortex-M33 CPU</text>`;
+    let l1 = 'running main()', l2 = 'NVIC costs it nothing', l3 = '';
+    if (st.who >= 0) {
+      const p = P[st.who];
+      if (st.stage === 2) { l1 = 'stacking 8 registers'; l2 = `reading vector ${p.irq + 16}`; l3 = `@ ${hex(vecAddr(p.irq))}`; }
+      if (st.stage === 3) { l1 = `in ${IRQNAME[p.irq]}_IRQHandler`; l2 = `IPSR = ${p.irq + 16}`; l3 = 'handler clears the flag'; }
+      if (st.stage === 4) { l1 = 'unstacking'; l2 = 'back to main()'; }
+    }
+    s += `<text x="705" y="124" font-size="12.5" fill="${st.stage >= 2 && st.stage <= 3 ? irq : ink}">${l1}</text>
+      <text x="705" y="146" font-size="12" fill="${mut}">${l2}</text>
+      <text x="705" y="166" font-size="12" fill="${mut}" font-family="ui-monospace,monospace">${l3}</text></svg>`;
+    svg.innerHTML = s;
+    $$('g[data-i]', svg).forEach(g => g.onclick = () => go(+g.dataset.i));
+  }
+  function go(i) {
+    clear(); const p = P[i];
+    const seq = [
+      [0, `<b>${p.n}</b> sets <code>${p.flag}</code>. Its interrupt enable is on, so IRQ line ${p.irq} goes high.`],
+      [1, `On the next clock the NVIC latches <b>pending[${p.irq}]</b>. It's enabled, and priority ${p.prio} beats main() (main has no priority, so anything wins). The CPU keeps executing during all of this.`],
+      [2, `The NVIC signals the CPU. After the current instruction, the hardware pushes 8 registers and reads the handler address at <code>${hex(vecAddr(p.irq))}</code> (vector ${p.irq} + 16 = ${p.irq + 16}). Pending → active.`],
+      [3, `<code>${IRQNAME[p.irq]}_IRQHandler()</code> runs. It must clear <code>${p.flag}</code>, otherwise the line stays high and the handler runs again as soon as it returns.`],
+      [4, `<code>BX lr</code> with EXC_RETURN in LR makes the hardware pop the 8 registers. main() continues exactly where it was, and doesn't know it was interrupted.`],
+    ];
+    seq.forEach(([stg, m], k) => timers.push(setTimeout(() => { st = { who: i, stage: stg }; msg.innerHTML = m; draw(); }, k * 1500)));
+    timers.push(setTimeout(() => { st = { who: -1, stage: 0 }; draw(); }, seq.length * 1500 + 600));
+  }
+  draw();
+  msg.innerHTML = '<span class="muted">Each step takes 1.5 s here. On the real chip the whole thing takes well under a microsecond.</span>';
+});
+
+/* =========================================================
+   1. Clock by clock
+   ========================================================= */
+mod('clock', 'Is it every CPU cycle?', 'The NVIC and the CPU, one clock at a time', el => {
+  const MAIN = [
+    { a:0x08000420, t:'LDR   r1, [r0]',   c:2, cm:'r1 = counter' },
+    { a:0x08000422, t:'ADDS  r1, r1, #1', c:1, cm:'r1 = r1 + 1' },
+    { a:0x08000424, t:'STR   r1, [r0]',   c:1, cm:'counter = r1' },
+    { a:0x08000426, t:'B     loop',       c:2, cm:'back to the top' }];
+  const ISR = [
+    { a:0x08000500, t:'LDR   r3, =0x44022010', c:2, cm:'r3 = &EXTI->FPR1' },
+    { a:0x08000502, t:'MOV.W r2, #0x2000',     c:1, cm:'bit 13' },
+    { a:0x08000506, t:'STR   r2, [r3]',        c:1, cm:'write 1 = clear the flag', clr:true },
+    { a:0x08000508, t:'LDR   r3, =0x42020014', c:2, cm:'r3 = &GPIOA->ODR' },
+    { a:0x0800050A, t:'LDR   r2, [r3]',        c:2, cm:'read the LED pins' },
+    { a:0x0800050C, t:'EOR.W r2, r2, #0x20',   c:1, cm:'flip bit 5 (LD2)' },
+    { a:0x08000510, t:'STR   r2, [r3]',        c:1, cm:'LED toggles' },
+    { a:0x08000512, t:'BX    lr',              c:1, cm:'LR = EXC_RETURN → return' }];
+  const FR = ['r0','r1','r2','r3','r12','lr','pc','xpsr'];
+  const SP0 = 0x20043FF0, NCELL = 36;
+  let S;
+  function reset() {
+    S = { cyc:0, mode:'thread', idx:0, left:0, line:0, prevLine:0, pend:0, active:0, en:true, clr:true, led:0, counter:0,
+      r:{ r0:0x20000010, r1:0, r2:0, r3:0, r12:0, lr:0x0800039D, sp:SP0, pc:0x08000420, xpsr:0x01000000 },
+      mem:{}, ph:0, ret:0, frame:null, hist:[], msg:[], chg:new Set(), st:{ main:0, hw:0, isr:0, nvicCost:0 }, entries:0 };
+  }
+  reset();
+
+  el.innerHTML = `
+  <h1>Is the NVIC triggered on every CPU cycle?</h1>
+  <p class="sub">Yes, it samples its inputs on every clock, but it does so <b>beside</b> the CPU, not inside it. Step through the clocks below. main() increments a counter forever. Press the button whenever you like and watch what happens on each clock.</p>
+  <div class="card">
+    <div class="row">
+      <button class="btn" id="ck-step">Step 1 clock</button>
+      <button class="btn" id="ck-step10">Step 10</button>
+      <button class="btn primary" id="ck-play">▶ Run</button>
+      <select id="ck-rate"><option value="3">3 clocks/s</option><option value="8" selected>8 clocks/s</option><option value="25">25 clocks/s</option></select>
+      <button class="btn" id="ck-reset">Reset</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="ck-press" style="border-color:var(--irq);color:var(--irq);font-weight:600">● Press USER button (PC13)</button>
+    </div>
+    <div class="row small">
+      <label class="chk"><input type="checkbox" id="ck-en" checked> NVIC enable for EXTI13 (<code>ISER0</code> bit 24)</label>
+      <label class="chk"><input type="checkbox" id="ck-clr" checked> Handler clears the EXTI flag</label>
+    </div>
+    <div style="margin-top:14px" id="ck-strip"></div>
+    <div class="legend"><span><i class="sw" style="background:color-mix(in srgb,var(--cpu) 30%,var(--panel))"></i>main() instruction</span><span><i class="sw" style="background:color-mix(in srgb,var(--ovh) 45%,var(--panel))"></i>hardware entry / exit (no instructions)</span><span><i class="sw" style="background:color-mix(in srgb,var(--irq) 38%,var(--panel))"></i>handler instruction</span><span>NVIC row: <b>·</b> sampled, nothing to do · <b>P</b> pending · <b>→CPU</b> asks the CPU to switch</span></div>
+    <div id="ck-msg" class="callout" style="min-height:48px"></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Code</h3>
+      <div class="small muted">main.c: <code>while (1) { counter++; }</code></div>
+      <div class="lst" id="ck-main"></div>
+      <div class="small muted">EXTI13_IRQHandler: hand-written without HAL, so it's short. Its address <code>0x08000501</code> sits at vector 40 (<code>0x080000A0</code>). The +1 is the Thumb bit.</div>
+      <div class="lst isr" id="ck-isr"></div>
+    </div>
+    <div class="card">
+      <div class="grid2" style="gap:12px">
+        <div><h3>CPU registers</h3><table class="rg" id="ck-regs"></table></div>
+        <div><h3>Stack (SRAM)</h3><table class="rg" id="ck-stack"></table></div>
+      </div>
+      <h3 style="margin-top:14px">NVIC + peripheral state</h3>
+      <div id="ck-nv"></div>
+      <div class="stats" style="margin-top:12px" id="ck-stats"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>What to notice</h3>
+    <ul>
+      <li><b>The NVIC row is never empty, and the CPU row never slows down because of it.</b> Watch the "CPU cycles spent on the NVIC" counter: it stays at 0.</li>
+      <li>Press the button in the middle of the 2-cycle <code>LDR</code>. The NVIC latches pending right away, but the CPU switches only at the next <b>instruction boundary</b>.</li>
+      <li>The 12 entry cycles execute <b>no instructions</b>. The hardware pushes 8 registers and reads the vector at the same time (the read uses the code bus, the pushes use the data bus).</li>
+      <li>In the handler, <code>IPSR</code> (the bottom bits of xPSR) is <b>40</b> = IRQ 24 + 16. LR isn't a code address. It holds <b>EXC_RETURN</b>.</li>
+      <li>Untick <b>NVIC enable</b> and press the button: pending stays set and nothing happens. Tick it again and the handler runs right away. The request was remembered.</li>
+      <li>Untick <b>clears the flag</b>: after <code>BX lr</code> the line is still high, so the NVIC goes straight back in (tail-chain). main() never runs again.</li>
+      <li>Press the button again while the handler runs (after the flag is cleared): when it returns, the CPU <b>tail-chains</b> in 6 cycles instead of unstacking and stacking again.</li>
+    </ul>
+  </div>`;
+
+  function fmtLR(v) { return v === 'EXC' ? 'EXC_RETURN' : hex(v); }
+  function setR(k, v) { S.r[k] = v; S.chg.add(k); }
+  function step() {
+    const s = S; s.chg = new Set(); s.msg = [];
+    let nv = '·', nvc = '';
+    // ---- NVIC: runs every clock, alongside the CPU ----
+    const rise = s.line && !s.prevLine; s.prevLine = s.line;
+    if (s.line && (!s.active || rise) && !s.pend) { s.pend = 1; nv = 'P'; nvc = 'p'; s.msg.push('NVIC sees IRQ line 24 high and latches <b>pending[24] = 1</b>. The CPU wasn\'t interrupted to do this.'); }
+    else if (s.pend) { nv = s.en ? 'P' : 'P off'; nvc = 'p'; }
+    if (s.pend && !s.en) s.msg.push('pending[24] is set but the NVIC enable bit is 0, so the NVIC doesn\'t ask the CPU. main() keeps running and the request waits.');
+    // ---- CPU ----
+    let cell;
+    if ((s.mode === 'thread' || s.mode === 'isr') && s.left === 0) {
+      if (s.mode === 'thread' && s.pend && s.en) {
+        s.mode = 'stack'; s.ph = 0; s.ret = MAIN[s.idx].a; nv = '→CPU'; nvc = 'go';
+        s.msg.push(`Instruction boundary. pending[24] is enabled and priority 2 beats main(), so the NVIC tells the CPU to take <b>exception 40</b>. The return address is ${hex(s.ret)} (the next instruction not yet executed).`);
+      } else {
+        const P = s.mode === 'thread' ? MAIN : ISR;
+        s.left = P[s.idx].c; setR('pc', P[s.idx].a);
+      }
+    } else if (s.mode === 'thread' && s.pend && s.en && s.left > 0) {
+      nv = 'wait'; s.msg.push('Pending and allowed, but the CPU is in the middle of a 2-cycle instruction. Taking the exception waits for the instruction boundary.');
+    }
+    if (s.mode === 'thread' || s.mode === 'isr') {
+      const P = s.mode === 'thread' ? MAIN : ISR, ins = P[s.idx];
+      const removed = s.mode === 'isr' && ins.clr && !s.clr;
+      cell = { k: s.mode === 'thread' ? 'main' : 'isr', l: removed ? 'NOP' : ins.t.split(/\s+/)[0] };
+      s.view = { m: s.mode, i: s.idx };
+      s.mode === 'thread' ? s.st.main++ : s.st.isr++;
+      if (--s.left === 0) {
+        if (s.mode === 'thread') {
+          if (s.idx === 0) setR('r1', s.counter);
+          if (s.idx === 1) setR('r1', s.r.r1 + 1);
+          if (s.idx === 2) { s.counter = s.r.r1; }
+          s.idx = (s.idx + 1) % MAIN.length;
+        } else {
+          const k = s.idx;
+          if (k === 0) setR('r3', 0x44022010);
+          if (k === 1) setR('r2', 0x2000);
+          if (k === 2) { if (s.clr) { s.line = 0; s.msg.push('Handler writes 1 to EXTI_FPR1 bit 13. The flag clears and IRQ line 24 drops.'); } else s.msg.push('The flag clear was removed, so <b>IRQ line 24 stays high</b>.'); }
+          if (k === 3) setR('r3', 0x42020014);
+          if (k === 4) setR('r2', s.led ? 0x20 : 0);
+          if (k === 5) setR('r2', s.r.r2 ^ 0x20);
+          if (k === 6) { s.led = (s.r.r2 >> 5) & 1; s.msg.push('LED LD2 toggles.'); }
+          if (k === 7) {
+            if (s.line && !s.pend) { s.pend = 1; }
+            if (s.pend && s.en) { s.mode = 'tail'; s.ph = 0; s.msg.push('<code>BX lr</code>, but pending[24] is set again. <b>Tail-chain</b>: skip unstacking and restacking and go straight back to the handler.'); }
+            else { s.mode = 'unstack'; s.ph = 0; s.msg.push('<code>BX lr</code> with LR = EXC_RETURN. That isn\'t a real address, so the hardware starts the exception return.'); }
+          } else s.idx++;
+        }
+      }
+    } else if (s.mode === 'stack') {
+      s.st.hw++;
+      if (s.ph === 0) {
+        s.frame = [s.r.r0, s.r.r1, s.r.r2, s.r.r3, s.r.r12, s.r.lr, s.ret, s.r.xpsr];
+        setR('sp', SP0 - 32); s.pend = 0; s.active = 1; s.entries++;
+        s.msg.push('Entry starts. pending → <b>active</b>. SP drops by 32 bytes to make room for the frame.');
+      }
+      if (s.ph < 8) { s.mem[SP0 - 32 + 4 * s.ph] = s.frame[s.ph]; cell = { k:'hw', l:'push ' + FR[s.ph] }; }
+      else cell = { k:'hw', l: s.ph === 8 ? 'vector' : 'fetch' };
+      if (s.ph === 1) s.msg.push('At the same time, on the code bus: read the vector at 0x080000A0 → 0x08000501.');
+      if (s.ph === 8) s.msg.push('Frame complete. Now fetch the first handler instruction into the pipeline.');
+      if (++s.ph === 12) {
+        setR('lr', 'EXC'); setR('xpsr', 0x01000000 | 40); setR('pc', 0x08000500);
+        s.mode = 'isr'; s.idx = 0; s.left = 0;
+        s.msg.push('LR = EXC_RETURN, IPSR = 40, PC = 0x08000500. The handler starts on the next clock. That took 12 cycles and no instructions.');
+      }
+    } else if (s.mode === 'tail') {
+      s.st.hw++; cell = { k:'hw', l:'tail' };
+      if (s.ph === 0) { s.pend = 0; s.entries++; }
+      if (++s.ph === 6) { setR('pc', 0x08000500); s.mode = 'isr'; s.idx = 0; s.left = 0; s.msg.push('Tail-chain done in 6 cycles. The stacked frame from main() is still in place.'); }
+    } else if (s.mode === 'unstack') {
+      s.st.hw++; cell = { k:'hw', l: s.ph < 8 ? 'pop ' + FR[s.ph] : 'fetch' };
+      if (++s.ph === 10) {
+        const base = SP0 - 32, g = i => s.mem[base + 4 * i];
+        ['r0','r1','r2','r3','r12','lr'].forEach((k, i) => setR(k, g(i)));
+        setR('xpsr', g(7)); setR('sp', SP0);
+        s.view = null; s.mode = 'thread'; s.idx = MAIN.findIndex(m => m.a === g(6)); s.left = 0; s.active = 0;
+        s.msg.push(`Exception return complete. Registers restored, SP back to ${hex(SP0)}, IPSR = 0. main() continues at ${hex(g(6))} as if nothing happened.`);
+      }
+    }
+    s.hist.push({ c: cell, nv, nvc }); if (s.hist.length > NCELL) s.hist.shift();
+    s.cyc++;
+  }
+  function render() {
+    const s = S;
+    let h = `<div class="strip"><div class="rl">CPU</div>`;
+    for (let i = 0; i < NCELL; i++) { const x = s.hist[i]; h += x ? `<div class="c ${x.c.k}${i === s.hist.length - 1 ? ' now' : ''}" title="${esc(x.c.l)}">${esc(x.c.l)}</div>` : `<div class="c"></div>`; }
+    h += `<div class="rl">NVIC</div>`;
+    for (let i = 0; i < NCELL; i++) { const x = s.hist[i]; h += x ? `<div class="c n ${x.nvc}">${esc(x.nv)}</div>` : `<div class="c n"></div>`; }
+    h += `</div><div class="small muted" style="margin-top:4px">clock ${s.cyc} · newest on the right</div>`;
+    $('#ck-strip').innerHTML = h;
+    $('#ck-msg').innerHTML = s.msg.length ? s.msg.join('<br>') : (s.cyc === 0 ? 'Press <b>Step</b> or <b>Run</b>. Then press the button at any moment.' : '<span class="muted">Nothing special this clock. The NVIC sampled line 24 and found it low.</span>');
+    const v = s.view && (s.mode === 'thread' || s.mode === 'isr') ? s.view : { m:'', i:-1 };
+    const curM = v.m === 'thread' ? v.i : -1, curI = v.m === 'isr' ? v.i : -1;
+    $('#ck-main').innerHTML = MAIN.map((m, i) => `<div class="${i === curM ? 'cur' : ''}"><span class="ad">${hex(m.a)}</span>${esc(m.t)}<span class="cm">${esc(m.cm)}</span></div>`).join('');
+    $('#ck-isr').innerHTML = ISR.map((m, i) => `<div class="${i === curI ? 'cur' : ''}${m.clr && !s.clr ? ' off' : ''}"><span class="ad">${hex(m.a)}</span>${esc(m.t)}<span class="cm">${esc(m.cm)}</span></div>`).join('');
+    const R = s.r;
+    $('#ck-regs').innerHTML = [['r0',hex(R.r0)],['r1',hex(R.r1)],['r2',hex(R.r2)],['r3',hex(R.r3)],['r12',hex(R.r12)],['sp',hex(R.sp)],['lr',fmtLR(R.lr)],['pc',hex(R.pc)],['xpsr',hex(R.xpsr)]]
+      .map(([k, v]) => `<tr><td>${k}</td><td class="${s.chg.has(k) ? 'chg' : ''}">${v}</td></tr>`).join('') +
+      `<tr><td>IPSR</td><td class="${s.chg.has('xpsr') ? 'chg' : ''}">${R.xpsr & 0x1FF}${(R.xpsr & 0x1FF) ? ' (EXTI13)' : ' (thread)'}</td></tr>`;
+    let st = '';
+    for (let a = SP0; a >= SP0 - 36; a -= 4) {
+      const i = (a - (SP0 - 32)) / 4, v = s.mem[a];
+      const lab = i >= 0 && i < 8 ? FR[i] : (a === SP0 ? 'main\'s data' : '');
+      st += `<tr class="${a === R.sp ? 'sp' : ''}"><td>${hex(a)}</td><td>${v === undefined ? '…' : (FR[i] === 'lr' ? fmtLR(v) : hex(v))}</td><td style="color:var(--muted)">${lab}${a === R.sp ? ' ← SP' : ''}</td></tr>`;
+    }
+    $('#ck-stack').innerHTML = st;
+    $('#ck-nv').innerHTML = `<span class="flag ${s.line ? 'on irq' : ''}">EXTI FPIF13 / line 24 = ${s.line}</span><span class="flag ${s.pend ? 'on irq' : ''}">pending = ${s.pend}</span><span class="flag ${s.active ? 'on' : ''}">active = ${s.active}</span><span class="flag ${s.en ? 'on' : ''}">enabled = ${s.en ? 1 : 0}</span><span class="flag">priority = 2</span> &nbsp; LED LD2 <span class="led ${s.led ? 'on' : ''}"></span>`;
+    $('#ck-stats').innerHTML = `<div class="stat"><b>${s.counter}</b><span>counter (main's work)</span></div><div class="stat"><b>${s.st.main}</b><span>clocks in main()</span></div><div class="stat"><b>${s.st.hw}</b><span>entry/exit clocks</span></div><div class="stat"><b>${s.st.isr}</b><span>handler clocks</span></div><div class="stat"><b style="color:var(--ok)">0</b><span>CPU cycles spent on the NVIC</span></div>`;
+  }
+  const tk = ticker(() => { step(); }, () => +$('#ck-rate').value, render);
+  const playBtn = $('#ck-play');
+  const setPlay = on => { on ? tk.start() : tk.stop(); playBtn.textContent = on ? '❚❚ Pause' : '▶ Run'; };
+  playBtn.onclick = () => setPlay(!tk.running);
+  $('#ck-step').onclick = () => { setPlay(false); step(); render(); };
+  $('#ck-step10').onclick = () => { setPlay(false); for (let i = 0; i < 10; i++) step(); render(); };
+  $('#ck-reset').onclick = () => { setPlay(false); const en = S.en, clr = S.clr; reset(); S.en = en; S.clr = clr; render(); };
+  $('#ck-press').onclick = () => { if (!S.line) { S.line = 1; S.msg = ['Button pressed. The EXTI sees a falling edge on PC13 and sets FPIF13, so IRQ line 24 goes high. The NVIC will see it on the next clock.']; } else S.msg = ['The flag is already set, so a second press changes nothing. (One flag, one pending bit: events can merge.)']; render(); };
+  $('#ck-en').onchange = e => { S.en = e.target.checked; render(); };
+  $('#ck-clr').onchange = e => { S.clr = e.target.checked; render(); };
+  render();
+  nextBtn(el);
+});
+
+/* =========================================================
+   2. The path of an interrupt
+   ========================================================= */
+mod('gates', 'The path of an interrupt', 'Every switch between a flag and your handler', el => {
+  const SRCS = {
+    dma:  { name:'GPDMA1 Channel 0', irq:27, ev:'Transfer completes', flag:'CSR.TCF', ie:'CCR.TCIE', clrTxt:'CFCR.TCF = 1', h:'GPDMA1_Channel0_IRQHandler' },
+    tim:  { name:'TIM2', irq:45, ev:'Counter overflows', flag:'SR.UIF', ie:'DIER.UIE', clrTxt:'SR.UIF = 0', h:'TIM2_IRQHandler' },
+    uart: { name:'USART2', irq:59, ev:'Byte received', flag:'ISR.RXNE', ie:'CR1.RXNEIE', clrTxt:'read RDR', h:'USART2_IRQHandler' },
+  };
+  const S = { src:'dma', flag:0, ie:1, pend:0, act:0, en:1, prio:5, ctx:16, basepri:0, primask:0, clr:1, entries:0, running:false, note:'' };
+  el.innerHTML = `
+  <h1>The path of an interrupt</h1>
+  <p class="sub">For your handler to run, a signal has to get through every switch below. When it stops, the place where it stops tells you what to check. This is the first thing to look at when "my interrupt doesn't fire".</p>
+  <div class="card">
+    <div class="row"><b class="small">Peripheral:</b>
+      <select id="g-src"><option value="dma">GPDMA1 Channel 0 (IRQ 27)</option><option value="tim">TIM2 update (IRQ 45)</option><option value="uart">USART2 receive (IRQ 59)</option></select>
+      <button class="btn" id="g-ev" style="border-color:var(--irq);color:var(--irq);font-weight:600">⚡ Event happens</button>
+      <button class="btn sm" id="g-swpend">NVIC_SetPendingIRQ()</button>
+      <button class="btn sm" id="g-clrpend">NVIC_ClearPendingIRQ()</button>
+      <button class="btn sm" id="g-clrflag">Clear flag by hand</button>
+      <button class="btn sm" id="g-reset">Reset</button>
+    </div>
+    <div id="g-svg" style="margin-top:10px"></div>
+    <div id="g-msg" class="callout" style="min-height:44px"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Switches</h3>
+      <table class="t">
+        <tr><td style="width:44%"><b>Peripheral enable</b><div class="small muted" id="g-ie-lbl"></div></td><td><label class="chk"><input type="checkbox" id="g-ie" checked> enabled</label></td></tr>
+        <tr><td><b>NVIC enable</b><div class="small muted" id="g-en-lbl"></div></td><td><label class="chk"><input type="checkbox" id="g-en" checked> enabled</label></td></tr>
+        <tr><td><b>IRQ priority</b><div class="small muted">HAL_NVIC_SetPriority(irq, <i>p</i>, 0)</div></td><td><select id="g-prio"></select></td></tr>
+        <tr><td><b>CPU is currently running</b><div class="small muted">sets the current execution priority</div></td><td><select id="g-ctx"><option value="16">main() (no exception active)</option><option value="0">an ISR with priority 0</option><option value="2">an ISR with priority 2</option><option value="5">an ISR with priority 5</option><option value="10">an ISR with priority 10</option></select></td></tr>
+        <tr><td><b>BASEPRI</b><div class="small muted">__set_BASEPRI(n &lt;&lt; 4): masks priority ≥ n</div></td><td><select id="g-bp" style="max-width:100%"></select></td></tr>
+        <tr><td><b>PRIMASK</b><div class="small muted">__disable_irq() / __enable_irq()</div></td><td><label class="chk"><input type="checkbox" id="g-pm"> interrupts disabled</label></td></tr>
+        <tr><td><b>Handler clears the flag</b></td><td><label class="chk"><input type="checkbox" id="g-clr" checked> yes</label></td></tr>
+      </table>
+    </div>
+    <div class="card"><h3>What the registers say</h3><div id="g-regs"></div>
+      <div class="callout" style="margin-top:12px"><b>Three ideas to take away</b><ul style="margin:6px 0 0">
+        <li><b>Pending is remembered.</b> If the NVIC enable, BASEPRI, PRIMASK or a busier ISR blocks the request, it waits. It fires the moment the block goes away.</li>
+        <li><b>The peripheral flag and the NVIC pending bit are two different bits.</b> The NVIC clears pending on entry. The flag is yours to clear.</li>
+        <li><b>Priority is compared with what's running now</b>, not with a fixed rule. "Priority 5" can interrupt main() but not a priority-2 ISR.</li>
+      </ul></div>
+    </div>
+  </div>`;
+  $('#g-prio').innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i}" ${i === 5 ? 'selected' : ''}>${i}${i === 0 ? ' (most urgent)' : i === 15 ? ' (least urgent)' : ''}</option>`).join('');
+  $('#g-bp').innerHTML = `<option value="0">0 (off: masks nothing)</option>` + Array.from({ length: 15 }, (_, k) => `<option value="${k + 1}">${k + 1} → 0x${((k + 1) << 4).toString(16).toUpperCase()} (blocks priority ${k + 1}…15)</option>`).join('');
+
+  function execPrio() { return Math.min(S.ctx, S.basepri ? S.basepri : 16); }
+  function evaluate() {
+    const line = S.flag && S.ie;
+    if (line && !S.act) S.pend = 1;
+    const can = S.pend && S.en && S.prio < execPrio() && !S.primask;
+    if (can && !S.running) take();
+    draw();
+  }
+  function take() {
+    S.running = true; S.pend = 0; S.act = 1; S.entries++;
+    draw();
+    later(() => {
+      if (S.clr) S.flag = 0;
+      S.act = 0; S.running = false;
+      S.note = S.clr ? 'The handler ran, cleared the flag and returned.' : `The handler returned <b>without clearing ${SRCS[S.src].flag}</b>. The line is still high, so it's pending again at once. Entered ${S.entries} times so far, and main() never gets a turn.`;
+      evaluate();
+    }, 900);
+  }
+  function draw() {
+    const P = SRCS[S.src], ink = css('ink'), mut = css('muted'), line = css('line'), irq = css('irq'), bad = css('clash'), ok = css('ok'), pan = css('panel'), cb = css('code-bg');
+    const ep = execPrio();
+    const s0 = !!S.flag, s1 = s0 && !!S.ie, s2 = !!S.pend, s3 = s2 && !!S.en, s4 = s3 && S.prio < ep, s5 = s4 && !S.primask;
+    const blk = [s0 && !S.ie, false, s2 && !S.en, s3 && !(S.prio < ep), s4 && S.primask];
+    const w = (x1, x2, y, on) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${on ? irq : line}" stroke-width="${on ? 3.5 : 2}"/>`;
+    const box = (x, y, wd, ht, t1, t2, state, sub) => `<rect x="${x}" y="${y}" width="${wd}" height="${ht}" rx="8" fill="${state === 'on' ? irq : pan}" fill-opacity="${state === 'on' ? .15 : 1}" stroke="${state === 'bad' ? bad : state === 'on' ? irq : line}" stroke-width="${state === 'bad' ? 2.5 : 1.5}"/>
+      <text x="${x + wd / 2}" y="${y + 22}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${ink}">${t1}</text>
+      <text x="${x + wd / 2}" y="${y + 40}" text-anchor="middle" font-size="11" fill="${mut}" font-family="ui-monospace,monospace">${t2}</text>
+      ${sub ? `<text x="${x + wd / 2}" y="${y + ht + 16}" text-anchor="middle" font-size="11" fill="${state === 'bad' ? bad : mut}">${sub}</text>` : ''}`;
+    let g = `<svg viewBox="0 0 1000 215" width="100%">`;
+    g += `<rect x="6" y="18" width="190" height="160" rx="10" fill="none" stroke="${css('periph')}" stroke-width="1.5"/><text x="16" y="172" font-size="11.5" font-weight="700" fill="${css('periph')}">${P.name}</text>`;
+    g += box(18, 34, 120, 48, 'flag', `${P.flag} = ${S.flag}`, s0 ? 'on' : '', '');
+    g += box(18, 100, 120, 48, 'enable', `${P.ie} = ${S.ie}`, blk[0] ? 'bad' : S.ie ? '' : '', '');
+    g += `<path d="M150 50 h12 a32 32 0 0 1 0 64 h-12 z" fill="${s1 ? irq : pan}" fill-opacity="${s1 ? .2 : 1}" stroke="${blk[0] ? bad : s1 ? irq : mut}" stroke-width="1.5"/><text x="170" y="86" font-size="10" text-anchor="middle" fill="${mut}">AND</text>`;
+    g += `<line x1="138" y1="58" x2="150" y2="58" stroke="${s0 ? irq : line}" stroke-width="2"/><line x1="138" y1="124" x2="146" y2="124" stroke="${S.ie ? irq : line}" stroke-width="2"/><line x1="146" y1="124" x2="146" y2="106" stroke="${S.ie ? irq : line}" stroke-width="2"/><line x1="146" y1="106" x2="150" y2="106" stroke="${S.ie ? irq : line}" stroke-width="2"/>`;
+    g += w(194, 290, 82, s1) + `<text x="242" y="74" text-anchor="middle" font-size="11" fill="${mut}">IRQ ${P.irq} line</text>`;
+    g += `<rect x="282" y="18" width="476" height="160" rx="10" fill="none" stroke="${irq}" stroke-width="1.5"/><text x="292" y="172" font-size="11.5" font-weight="700" fill="${irq}">NVIC</text>`;
+    g += box(296, 58, 120, 48, 'pending latch', `ISPR bit = ${S.pend}`, s2 ? 'on' : '', s2 && !s3 ? 'waiting' : '');
+    g += w(416, 440, 82, s2);
+    g += box(440, 58, 120, 48, 'NVIC enabled?', `ISER bit = ${S.en}`, blk[2] ? 'bad' : s3 ? 'on' : '', blk[2] ? 'blocked here' : '');
+    g += w(560, 584, 82, s3);
+    const pt = S.basepri && S.basepri < S.ctx ? `${S.prio} < BASEPRI ${S.basepri}?` : `${S.prio} < ${S.ctx === 16 ? 'thread' : S.ctx}?`;
+    g += box(584, 58, 160, 48, 'priority wins?', pt, blk[3] ? 'bad' : s4 ? 'on' : '', blk[3] ? 'not urgent enough (yet)' : '');
+    g += w(744, 800, 82, s4);
+    g += `<rect x="788" y="18" width="206" height="160" rx="10" fill="none" stroke="${css('cpu')}" stroke-width="1.5"/><text x="798" y="172" font-size="11.5" font-weight="700" fill="${css('cpu')}">Cortex-M33 core</text>`;
+    g += box(800, 58, 86, 48, 'PRIMASK', `= ${S.primask}`, blk[4] ? 'bad' : s5 ? 'on' : '', blk[4] ? 'masked' : '');
+    g += w(886, 900, 82, s5);
+    const cpuTxt = S.act ? 'in handler' : S.ctx < 16 ? `ISR (prio ${S.ctx})` : 'main()';
+    g += `<rect x="900" y="58" width="86" height="48" rx="8" fill="${S.act ? irq : cb}" fill-opacity="${S.act ? .85 : 1}" stroke="${css('cpu')}"/><text x="943" y="80" text-anchor="middle" font-size="12.5" font-weight="700" fill="${S.act ? '#fff' : ink}">CPU</text><text x="943" y="97" text-anchor="middle" font-size="11" fill="${S.act ? '#fff' : mut}">${cpuTxt}</text>`;
+    g += `</svg>`;
+    $('#g-svg').innerHTML = g;
+    let m;
+    if (S.act) m = `<b>${P.h}()</b> is running. In the NVIC: pending = 0, <b>active = 1</b>. ${S.clr ? `It will write <code>${P.clrTxt}</code> to clear the flag.` : 'It will <b>not</b> clear the flag.'}`;
+    else if (blk[0]) m = `The flag is set, but <code>${P.ie}</code> = 0, so the peripheral never drives the IRQ line. The NVIC knows nothing about it. (Polling code could still see the flag.)`;
+    else if (blk[2]) m = `<b>Pending, but the NVIC enable bit is 0.</b> Common cause: forgot <code>HAL_NVIC_EnableIRQ(${P.h.replace('_IRQHandler', '_IRQn')})</code>. Tick "NVIC enable" and the handler runs right away, because the request was saved.`;
+    else if (blk[3]) m = S.basepri && S.basepri <= S.prio && S.basepri < S.ctx ? `<b>BASEPRI = ${S.basepri}</b> masks every interrupt with priority ${S.basepri}…15, and this one has priority ${S.prio}. It stays pending until BASEPRI is lowered.` : `The CPU is running an ISR with priority ${S.ctx}. Priority ${S.prio} is ${S.prio === S.ctx ? '<b>equal</b> (equal never preempts)' : 'less urgent'}, so it waits. When that ISR returns, it runs (tail-chained).`;
+    else if (blk[4]) m = `<b>PRIMASK = 1</b> (<code>__disable_irq()</code>) blocks every configurable interrupt. Only NMI and HardFault get through. The request stays pending until <code>__enable_irq()</code>.`;
+    else if (S.note) m = S.note;
+    else m = `<span class="muted">Idle. Press <b>⚡ Event happens</b>.</span>`;
+    if (!S.act && S.note && (blk[2] || blk[3] || blk[4])) m = S.note + '<br>' + m;
+    $('#g-msg').innerHTML = m;
+    const n = P.irq, wd = n >> 5, bit = n & 31;
+    $('#g-regs').innerHTML = `
+      <div><span class="flag ${S.flag ? 'on irq' : ''}">${P.flag} = ${S.flag}</span><span class="flag ${S.ie ? 'on' : ''}">${P.ie} = ${S.ie}</span></div>
+      <div><span class="flag ${S.en ? 'on' : ''}">NVIC->ISER[${wd}] bit ${bit} = ${S.en}</span><span class="flag ${S.pend ? 'on irq' : ''}">NVIC->ISPR[${wd}] bit ${bit} = ${S.pend}</span><span class="flag ${S.act ? 'on' : ''}">NVIC->IABR[${wd}] bit ${bit} = ${S.act}</span></div>
+      <div><span class="flag">NVIC->IPR[${n}] = 0x${(S.prio << 4).toString(16).toUpperCase().padStart(2, '0')}</span><span class="flag ${S.basepri ? 'on irq' : ''}">BASEPRI = 0x${(S.basepri << 4).toString(16).toUpperCase().padStart(2, '0')}</span><span class="flag ${S.primask ? 'on err' : ''}">PRIMASK = ${S.primask}</span></div>
+      <div class="small muted" style="margin-top:6px">Handler entries: <b>${S.entries}</b>. Current execution priority: <b>${ep === 16 ? 'thread (lowest)' : ep}</b>.</div>`;
+    $('#g-ie-lbl').textContent = P.ie;
+    $('#g-en-lbl').textContent = `NVIC_EnableIRQ(${P.h.replace('_IRQHandler', '_IRQn')})`;
+  }
+  const reset = () => { Object.assign(S, { flag:0, pend:0, act:0, entries:0, note:'', running:false }); cleanups.forEach(f => { try { f(); } catch (e) {} }); cleanups = []; draw(); };
+  $('#g-src').onchange = e => { S.src = e.target.value; reset(); };
+  $('#g-ev').onclick = () => { S.flag = 1; S.note = ''; evaluate(); };
+  $('#g-swpend').onclick = () => { S.pend = 1; S.note = 'Software set the pending bit directly. No peripheral flag is involved. (This is also how you can trigger an interrupt from the debugger.)'; evaluate(); };
+  $('#g-clrpend').onclick = () => { S.pend = 0; S.note = 'Pending cleared. If the flag is still set and enabled, the line will set it again straight away.'; evaluate(); };
+  $('#g-clrflag').onclick = () => { S.flag = 0; S.note = ''; evaluate(); };
+  $('#g-reset').onclick = reset;
+  $('#g-ie').onchange = e => { S.ie = +e.target.checked; evaluate(); };
+  $('#g-en').onchange = e => { S.en = +e.target.checked; evaluate(); };
+  $('#g-prio').onchange = e => { S.prio = +e.target.value; evaluate(); };
+  $('#g-ctx').onchange = e => { S.ctx = +e.target.value; evaluate(); };
+  $('#g-bp').onchange = e => { S.basepri = +e.target.value; evaluate(); };
+  $('#g-pm').onchange = e => { S.primask = +e.target.checked; evaluate(); };
+  $('#g-clr').onchange = e => { S.clr = +e.target.checked; evaluate(); };
+  draw();
+  nextBtn(el);
+});
+
+/* =========================================================
+   3. Priorities & preemption simulator
+   ========================================================= */
+mod('prio', 'Priorities & preemption', 'Nesting, tail-chaining, late arrival, hangs', el => {
+  const SRC = [
+    { name:'SysTick', irqn:-1, col:'sram', h:'SysTick_Handler' },
+    { name:'GPDMA1_Ch0', irqn:27, col:'dma', h:'GPDMA1_Channel0_IRQHandler' },
+    { name:'EXTI13', irqn:24, col:'flash', h:'EXTI13_IRQHandler' },
+    { name:'USART2', irqn:59, col:'periph', h:'USART2_IRQHandler' }];
+  const N = SRC.length, ENTRY = 12, TAIL = 6, EXIT = 10;
+  const base = () => ({ L:500, prio:[15,0,2,5], len:[20,50,110,80], en:[1,1,1,1], clr:[1,1,1,1], delay:[0,0,0,0], per:[0,0,0,0], ev:[] });
+  const SCEN = [
+    { id:'pre', name:'1 · Preemption', set:c => { c.L = 420; c.len[3] = 170; c.ev = [[40,3],[110,1]]; },
+      text:'USART2 (priority 5) starts at t=40. At t=110 the DMA (priority 0) becomes pending. 0 < 5, so it <b>preempts</b>: the USART2 handler is frozen mid-way (shaded), its registers stacked, and the DMA handler runs. When the DMA handler returns, USART2 continues where it stopped.',
+      tryit:'Set GPDMA1 priority to 5 or 9. Now it can\'t preempt and has to wait.' },
+    { id:'same', name:'2 · Equal priority waits', set:c => { c.L = 420; c.prio[1] = 2; c.ev = [[40,2],[80,1]]; },
+      text:'EXTI13 and GPDMA1 both have priority 2. The DMA request at t=80 is <b>not</b> allowed to preempt. Equal priority never preempts. It waits pending (thin bar) and, when EXTI13 returns, the hardware <b>tail-chains</b> straight into it: 6 cycles instead of 10 + 12.',
+      tryit:'Give GPDMA1 priority 1, which makes it preempt. Or priority 3, which still makes it wait.' },
+    { id:'late', name:'3 · Late arrival', set:c => { c.L = 340; c.ev = [[40,3],[46,1]]; },
+      text:'USART2 becomes pending at t=40 and stacking starts. At t=46, during stacking, the more urgent DMA request arrives. The hardware keeps the stacking (the frame is the same) but fetches the <b>DMA vector instead</b>. DMA runs first, then USART2 is tail-chained. No cycles are wasted.',
+      tryit:'Move the DMA request later by making the USART2 handler longer and firing DMA by hand in Sandbox.' },
+    { id:'flag', name:'4 · Flag never cleared', set:c => { c.L = 520; c.clr[2] = 0; c.ev = [[40,2]]; },
+      text:'The EXTI13 handler forgets to clear its flag. When it returns, the IRQ line is still high, so the NVIC marks it pending again and tail-chains into it <b>forever</b>. main() gets 0% of the CPU and looks frozen. This is one of the most common interrupt bugs.',
+      tryit:'Tick "clears flag" for EXTI13.' },
+    { id:'delay', name:'5 · HAL_Delay() inside an ISR', set:c => { c.L = 1400; c.per[0] = 200; c.delay[2] = 1; c.ev = [[130,2]]; },
+      text:'SysTick ticks every 200 cycles (think "1 ms"), and its handler increments <code>uwTick</code>. The EXTI13 callback calls <code>HAL_Delay(1)</code>, which spins until <code>uwTick</code> moves. But SysTick has priority 15 and EXTI13 has priority 2, so <b>SysTick can never preempt the spinning ISR</b>. uwTick never moves, and the board hangs. The GPIO_EXTI example README warns about exactly this.',
+      tryit:'Set SysTick priority to 0 (it then preempts and the delay finishes), or remove HAL_Delay from the ISR.' },
+    { id:'storm', name:'6 · Starvation', set:c => { c.L = 900; c.per[1] = 95; c.len[1] = 70; c.ev = [[30,3]]; },
+      text:'The DMA interrupt fires every 95 cycles and its handler takes 70 (plus about 22 cycles of entry and exit). It is the most urgent, so it always wins. USART2 (priority 5) and main() only get the gaps. In real life, USART2 would overrun and lose bytes.',
+      tryit:'Shorten the DMA handler to 20 cycles (do less in ISRs!) and watch USART2\'s latency drop.' },
+    { id:'sand', name:'7 · Sandbox', set:c => { c.L = 1500; c.per[0] = 300; },
+      text:'Nothing is scripted. Press the <b>Fire</b> buttons while it runs, and change priorities, lengths and options. SysTick ticks every 300 cycles.',
+      tryit:'Fire USART2, then EXTI13, then GPDMA1 quickly, to get a three-level nest.' }];
+
+  el.innerHTML = `
+  <h1>Priorities, preemption and tail-chaining</h1>
+  <p class="sub">Four interrupt sources and main(). Each simulated "cycle" is one clock. Entry costs 12 cycles, return 10, and tail-chain 6. Lower priority number = more urgent. Pick a scenario, watch it run, then change the settings to break or fix it.</p>
+  <div class="card">
+    <div class="row" id="p-scen"></div>
+    <div id="p-text" class="callout" style="margin-bottom:6px"></div>
+    <div class="row">
+      <button class="btn primary" id="p-play">▶ Play</button>
+      <button class="btn" id="p-step">Step 1</button>
+      <button class="btn" id="p-end">Run to end</button>
+      <button class="btn" id="p-reset">Restart</button>
+      <label class="small">speed <select id="p-rate"><option value="40">slow</option><option value="120" selected>medium</option><option value="500">fast</option></select></label>
+      <span class="small muted" id="p-t"></span>
+    </div>
+    <canvas id="p-cv" style="margin-top:10px"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--cpu)"></i>main() running</span><span><i class="sw" style="background:var(--irq)"></i>handler running (colour per source)</span><span><i class="sw" style="background:var(--irq);opacity:.25"></i>active but preempted</span><span><i class="sw" style="background:var(--ovh)"></i>hardware entry / exit / tail-chain</span><span><i class="sw" style="background:var(--irq);height:4px"></i>pending, waiting</span><span>▼ event / flag set</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--clash),var(--clash) 2px,transparent 2px,transparent 4px)"></i>spinning in HAL_Delay</span></div>
+    <div id="p-banner"></div>
+  </div>
+  <div class="g-wide">
+    <div class="card"><h3>Sources</h3>
+      <table class="t" id="p-cfg"></table>
+      <div class="small muted" style="margin-top:6px">Changing a setting re-runs the scenario instantly. In Sandbox it restarts.</div>
+    </div>
+    <div class="card"><h3>Result</h3><div class="stats" id="p-stats"></div><h3 style="margin-top:14px">What the NVIC decided</h3><div class="log" id="p-log"></div></div>
+  </div>
+  <div class="card"><h3>The rules the simulator follows (and so does the M33)</h3>
+    <ul>
+      <li>Every cycle the NVIC finds the most urgent <b>enabled, pending</b> request. Ties go to the lower exception number.</li>
+      <li>It is taken only if its priority is <b>strictly lower (more urgent)</b> than the currently running priority. main() counts as "lower than everything".</li>
+      <li>Entry: push 8 registers (12 cycles). If something more urgent arrives during that time, its vector is used instead (late arrival).</li>
+      <li>On return, if something is pending that would beat the context being returned to: <b>tail-chain</b> (6 cycles). Otherwise, unstack (10 cycles). If something arrives during unstacking, the unstack is abandoned.</li>
+      <li>With <code>NVIC_PRIORITYGROUP_4</code> (what <code>HAL_Init()</code> sets) all 4 bits are preemption priority. The sub-priority argument of <code>HAL_NVIC_SetPriority</code> is ignored.</li>
+    </ul></div>`;
+
+  let cfg, st, scen = SCEN[0], manual = [];
+  const sc = $('#p-scen');
+  SCEN.forEach(s => { const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = s.name; b.onclick = () => pick(s); b.dataset.id = s.id; sc.appendChild(b); });
+
+  function lg(t, m, c) { st.log.push(`<span class="e-m">t=${String(t).padStart(4)}</span> <span class="${c || ''}">${m}</span>`); }
+  function init() {
+    st = { t:0, mode:'run', ph:0, tgt:-1, stack:[], flag:Array(N).fill(0), prev:Array(N).fill(0), pend:Array(N).fill(0), act:Array(N).fill(0), pendAt:Array(N).fill(-1),
+      ticks:0, lastMain:0, rec:[], marks:[], log:[], runs:Array(N).fill(0), maxLat:Array(N).fill(0), thread:0, isr:0, ovh:0, spinRun:0, hung:false, retTo:'' };
+    manual = [];
+  }
+  const P = i => cfg.prio[i];
+  const execPrio = () => st.stack.length ? P(st.stack[st.stack.length - 1].i) : 99;
+  const ctxName = () => st.stack.length ? SRC[st.stack[st.stack.length - 1].i].name : 'main()';
+  function best() { let b = -1; for (let i = 0; i < N; i++) if (st.pend[i] && cfg.en[i] && (b < 0 || P(i) < P(b) || (P(i) === P(b) && SRC[i].irqn < SRC[b].irqn))) b = i; return b; }
+  function setPend(i) { if (!st.pend[i]) { st.pend[i] = 1; st.pendAt[i] = st.t; } }
+  function nvic() { for (let i = 1; i < N; i++) { const rise = st.flag[i] && !st.prev[i]; if (st.flag[i] && (!st.act[i] || rise)) setPend(i); st.prev[i] = st.flag[i]; } }
+  function fire(i) { st.marks.push([st.t, i]); if (i === 0) setPend(0); else st.flag[i] = 1; }
+  function startHandler(i, how) {
+    st.pend[i] = 0; st.act[i] = 1; st.stack.push({ i, pc:0, spinning:false, spun:false, tickStart:0 });
+    st.mode = 'run'; st.runs[i]++;
+    const lat = st.t - st.pendAt[i]; st.maxLat[i] = Math.max(st.maxLat[i], lat);
+    if (st.runs[i] <= 6 || i !== 0) if (st.log.length < 400) lg(st.t, `${SRC[i].h} starts (${how}; waited ${lat} cycles)`, 'e-irq');
+  }
+  function finish() {
+    const top = st.stack.pop(); st.act[top.i] = 0;
+    nvic();
+    const b = best();
+    if (b >= 0 && P(b) < execPrio()) { st.mode = 'tail'; st.ph = 0; st.tgt = b; if (st.log.length < 400) lg(st.t, `${SRC[top.i].name} returns, ${SRC[b].name} is pending and beats ${ctxName()} → tail-chain (6 cycles)`, b === top.i ? 'e-err' : ''); }
+    else { st.mode = 'exit'; st.ph = 0; st.retTo = ctxName(); }
+  }
+  function isrCycle(top) {
+    const i = top.i;
+    if (top.spinning) {
+      if (st.ticks - top.tickStart >= 2) { top.spinning = false; top.spun = true; st.spinRun = 0; lg(st.t, `uwTick advanced twice, so HAL_Delay(1) returns`, 'e-ok'); }
+      else { st.spinRun++; if (st.spinRun === 500 && !st.hung) { st.hung = true; lg(st.t, `stuck: ${SRC[i].name} spins in HAL_Delay, and SysTick (prio ${P(0)}) can't preempt it`, 'e-err'); } return true; }
+    }
+    top.pc++;
+    if (i === 0 && top.pc === 2) st.ticks++;
+    if (i !== 0 && cfg.clr[i] && top.pc === 3) st.flag[i] = 0;
+    if (i !== 0 && cfg.delay[i] && top.pc === 8 && !top.spun) { top.spinning = true; top.tickStart = st.ticks; lg(st.t, `${SRC[i].name} callback calls HAL_Delay(1): waiting for uwTick (now ${st.ticks}) to move…`, 'e-cpu'); }
+    if (top.pc >= cfg.len[i]) top.done = true;
+    return false;
+  }
+  function step() {
+    if (st.t >= cfg.L) return false;
+    const t = st.t;
+    cfg.ev.forEach(([et, i]) => { if (et === t) fire(i); });
+    cfg.per.forEach((p, i) => { if (p && t > 0 && t % p === 0) fire(i); });
+    manual.splice(0).forEach(fire);
+    nvic();
+    if (st.mode === 'run') {
+      const b = best();
+      if (b >= 0 && P(b) < execPrio()) { if (st.log.length < 400 && (b !== 0 || st.runs[0] < 6)) lg(t, `${SRC[b].name} pending (prio ${P(b)}) beats ${ctxName()}${st.stack.length ? ' (prio ' + execPrio() + ')' : ''} → preempt, stacking`); st.mode = 'entry'; st.ph = 0; st.tgt = b; }
+    }
+    let r;
+    if (st.mode === 'entry') {
+      if (st.ph < ENTRY - 2) { const b = best(); if (b >= 0 && b !== st.tgt && P(b) < P(st.tgt)) { lg(t, `late arrival: ${SRC[b].name} (prio ${P(b)}) arrives during stacking → fetch its vector instead`, 'e-irq'); st.tgt = b; } }
+      r = { k:'o', i:st.tgt }; st.ovh++;
+      if (++st.ph >= ENTRY) startHandler(st.tgt, 'preempt');
+    } else if (st.mode === 'tail') {
+      r = { k:'o', i:st.tgt }; st.ovh++;
+      if (++st.ph >= TAIL) startHandler(st.tgt, 'tail-chain');
+    } else if (st.mode === 'exit') {
+      const b = best();
+      if (b >= 0 && P(b) < execPrio()) { lg(t, `${SRC[b].name} arrives during unstacking → abandon the unstack, go straight in`, 'e-irq'); st.mode = 'tail'; st.ph = 1; st.tgt = b; r = { k:'o', i:b }; }
+      else { r = { k:'o', i:-1 }; if (++st.ph >= EXIT) { st.mode = 'run'; if (st.log.length < 400 && (st.runs[0] < 6 || st.retTo !== 'main()' || st.stack.length)) lg(t, `back in ${ctxName()}`, 'e-m'); } }
+      st.ovh++;
+    } else {
+      if (!st.stack.length) { r = { k:'m' }; st.thread++; st.lastMain = st.t; }
+      else {
+        const top = st.stack[st.stack.length - 1];
+        const spin = isrCycle(top);
+        r = { k:'h', i:top.i, spin }; st.isr++;
+        if (top.done) finish();
+      }
+    }
+    r.p = st.pend.slice(); r.a = st.act.slice();
+    st.rec[t] = r; st.t++;
+    return st.t < cfg.L;
+  }
+
+  const cv = $('#p-cv');
+  function draw() {
+    const LANES = ['main()', ...SRC.map(s => `${s.name}  p${0}`), 'entry / exit'];
+    const lh = 30, top = 18, H = top + lh * (N + 2) + 8;
+    const { ctx: g, w } = setupCanvas(cv, H);
+    const L = cfg.L, x0 = 150, xw = w - x0 - 8, X = t => x0 + t * xw / L, cw = Math.max(xw / L, .6);
+    const colOf = i => i < 0 ? css('ovh') : css(SRC[i].col);
+    g.clearRect(0, 0, w, H);
+    g.font = '12px -apple-system,system-ui,sans-serif'; g.textBaseline = 'middle';
+    for (let k = 0; k < N + 2; k++) {
+      const y = top + k * lh;
+      g.fillStyle = css('code-bg'); g.fillRect(x0, y + 3, xw, lh - 6);
+      g.fillStyle = css('ink');
+      const lab = k === 0 ? 'main()' : k === N + 1 ? 'entry / exit (hw)' : SRC[k - 1].name;
+      g.fillText(lab, 6, y + lh / 2);
+      if (k >= 1 && k <= N) { g.fillStyle = css('muted'); g.fillText(`prio ${cfg.prio[k - 1]}`, 100, y + lh / 2); }
+    }
+    g.fillStyle = css('muted'); g.font = '10.5px -apple-system,system-ui,sans-serif';
+    const tickStep = L > 1000 ? 200 : L > 500 ? 100 : 50;
+    for (let t = 0; t <= L; t += tickStep) { const tw = g.measureText(String(t)).width; g.fillText(String(t), Math.min(X(t) - tw / 2, w - tw - 2), 8); g.fillRect(X(t), 13, 1, 4); }
+    for (let t = 0; t < st.t; t++) {
+      const r = st.rec[t]; if (!r) continue;
+      const x = X(t);
+      for (let i = 0; i < N; i++) {
+        const y = top + (i + 1) * lh;
+        if (r.a[i] && !(r.k === 'h' && r.i === i)) { g.globalAlpha = .22; g.fillStyle = colOf(i); g.fillRect(x, y + 3, cw + .5, lh - 6); g.globalAlpha = 1; }
+        if (r.p[i]) { g.fillStyle = colOf(i); g.globalAlpha = .7; g.fillRect(x, y + lh - 8, cw + .5, 4); g.globalAlpha = 1; }
+      }
+      if (r.k === 'm') { g.fillStyle = css('cpu'); g.fillRect(x, top + 3, cw + .5, lh - 6); }
+      else if (r.k === 'h') {
+        const y = top + (r.i + 1) * lh;
+        g.fillStyle = colOf(r.i); g.fillRect(x, y + 3, cw + .5, lh - 6);
+        if (r.spin && t % 4 < 2) { g.fillStyle = css('clash'); g.fillRect(x, y + 3, cw + .5, lh - 6); }
+      } else if (r.k === 'o') {
+        const y = top + (N + 1) * lh;
+        g.fillStyle = css('ovh'); g.fillRect(x, y + 3, cw + .5, lh - 6);
+        if (r.i >= 0) { g.fillStyle = colOf(r.i); g.fillRect(x, y + lh - 7, cw + .5, 3); }
+      }
+    }
+    st.marks.forEach(([t, i]) => {
+      const x = X(t), y = top + (i + 1) * lh + 3;
+      g.fillStyle = css('ink'); g.beginPath(); g.moveTo(x - 4, y - 1); g.lineTo(x + 4, y - 1); g.lineTo(x, y + 5); g.fill();
+    });
+    if (st.t < L) { g.fillStyle = css('ink'); g.fillRect(X(st.t), top, 1.5, lh * (N + 2)); }
+    $('#p-t').textContent = `t = ${st.t} / ${L} cycles`;
+    const tot = Math.max(1, st.t), pc = v => Math.round(100 * v / tot);
+    $('#p-stats').innerHTML = `<div class="stat"><b style="color:var(--cpu)">${pc(st.thread)}%</b><span>main()</span></div><div class="stat"><b style="color:var(--irq)">${pc(st.isr)}%</b><span>handlers</span></div><div class="stat"><b style="color:var(--ovh)">${pc(st.ovh)}%</b><span>entry/exit</span></div>` +
+      SRC.map((s, i) => st.runs[i] ? `<div class="stat"><b>${st.runs[i]}×</b><span>${s.name} · worst wait ${st.maxLat[i]}</span></div>` : '').join('');
+    const lgEl = $('#p-log'); lgEl.innerHTML = st.log.join('\n'); lgEl.scrollTop = lgEl.scrollHeight;
+    let ban = '';
+    if (st.hung) ban = `<div class="banner bad">⛔ Hung: the EXTI13 handler is waiting for uwTick, which only SysTick can advance, and SysTick (priority ${P(0)}) can't preempt priority ${P(2)}.</div>`;
+    else if (st.t - st.lastMain > 250) ban = `<div class="banner bad">⛔ main() hasn't run for ${st.t - st.lastMain} cycles. It looks frozen.</div>`;
+    else if (st.t >= L && scen.id === 'flag' && cfg.clr[2]) ban = `<div class="banner good">✓ Fixed: the handler ran once and main() got the CPU back.</div>`;
+    else if (st.t >= L && scen.id === 'delay' && !st.hung) ban = `<div class="banner good">✓ HAL_Delay finished. ${P(0) < P(2) ? 'SysTick now preempts the EXTI handler.' : ''}</div>`;
+    $('#p-banner').innerHTML = ban;
+  }
+  function cfgTable() {
+    const sel = (i, k) => `<select data-i="${i}" data-k="${k}">${Array.from({ length: 16 }, (_, p) => `<option ${cfg.prio[i] === p ? 'selected' : ''}>${p}</option>`).join('')}</select>`;
+    $('#p-cfg').innerHTML = `<tr><th>Source</th><th>IRQn</th><th>Priority</th><th>ISR cycles</th><th>Options</th><th></th></tr>` +
+      SRC.map((s, i) => `<tr><td><i class="sw" style="background:var(--${s.col})"></i><b>${s.name}</b></td><td class="mono">${s.irqn}</td><td>${sel(i, 'prio')}</td>
+      <td><input type="number" min="5" max="400" value="${cfg.len[i]}" data-i="${i}" data-k="len"></td>
+      <td class="small"><label class="chk"><input type="checkbox" data-i="${i}" data-k="en" ${cfg.en[i] ? 'checked' : ''}> enabled</label>
+        ${i ? `<label class="chk"><input type="checkbox" data-i="${i}" data-k="clr" ${cfg.clr[i] ? 'checked' : ''}> clears flag</label><label class="chk"><input type="checkbox" data-i="${i}" data-k="delay" ${cfg.delay[i] ? 'checked' : ''}> HAL_Delay(1)</label>` : `<label class="small">period <select data-i="0" data-k="per">${[0, 200, 300].map(v => `<option value="${v}" ${cfg.per[0] === v ? 'selected' : ''}>${v || 'off'}</option>`).join('')}</select></label>`}</td>
+      <td><button class="btn sm" data-fire="${i}">Fire</button></td></tr>`).join('');
+    $$('#p-cfg [data-k]').forEach(inp => inp.onchange = () => {
+      const i = +inp.dataset.i, k = inp.dataset.k;
+      if (k === 'prio' || k === 'len' || k === 'per') cfg[k][i] = Math.max(0, +inp.value || 0);
+      else cfg[k][i] = inp.checked ? 1 : 0;
+      if (k === 'len') cfg.len[i] = Math.min(400, Math.max(5, cfg.len[i]));
+      rerun();
+    });
+    $$('#p-cfg [data-fire]').forEach(b => b.onclick = () => {
+      if (st.t >= cfg.L) { init(); }
+      manual.push(+b.dataset.fire);
+      if (!tk.running) setPlay(true);
+    });
+  }
+  function rerun() {
+    setPlay(false); init();
+    if (scen.id === 'sand') { draw(); return; }
+    while (step() !== false) {}
+    draw();
+  }
+  function pick(s) {
+    scen = s; cfg = base(); s.set(cfg);
+    $$('#p-scen button').forEach(b => b.classList.toggle('on', b.dataset.id === s.id));
+    $('#p-text').innerHTML = `${s.text}<div class="small" style="margin-top:6px"><b>Try:</b> ${s.tryit}</div>`;
+    cfgTable(); init(); draw(); setPlay(true);
+  }
+  const tk = ticker(step, () => +$('#p-rate').value, draw);
+  const playBtn = $('#p-play');
+  function setPlay(on) { if (on && st.t >= cfg.L) init(); on ? tk.start() : tk.stop(); playBtn.textContent = on ? '❚❚ Pause' : '▶ Play'; }
+  tk.onStop = () => { playBtn.textContent = '▶ Play'; draw(); };
+  playBtn.onclick = () => setPlay(!tk.running);
+  $('#p-step').onclick = () => { setPlay(false); step(); draw(); };
+  $('#p-end').onclick = () => { setPlay(false); while (step() !== false) {} draw(); };
+  $('#p-reset').onclick = () => { init(); draw(); setPlay(true); };
+  const onResize = () => draw(); window.addEventListener('resize', onResize); onCleanup(() => window.removeEventListener('resize', onResize));
+  pick(SCEN[0]);
+  nextBtn(el);
+});
+
+/* =========================================================
+   4. Shared data & critical sections
+   ========================================================= */
+mod('race', 'Shared data', 'Lost updates, critical sections, volatile', el => {
+  const VAR = {
+    none: { name:'No protection', main:[['LDR   r1, [r0]','r1 = counter'],['ADDS  r1, r1, #1','r1 + 1'],['STR   r1, [r0]','counter = r1'],['B     loop','']] },
+    cpsid:{ name:'__disable_irq() around it', main:[['CPSID i','PRIMASK = 1'],['LDR   r1, [r0]','r1 = counter'],['ADDS  r1, r1, #1','r1 + 1'],['STR   r1, [r0]','counter = r1'],['CPSIE i','PRIMASK = 0'],['B     loop','']] },
+    ldrex:{ name:'LDREX / STREX', main:[['LDREX r1, [r0]','r1 = counter, set monitor'],['ADDS  r1, r1, #1','r1 + 1'],['STREX r2, r1, [r0]','store only if monitor still set'],['CMP   r2, #0','r2 = 0 means success'],['BNE   retry','failed → start over'],['B     loop','']] },
+  };
+  const ISRC = [['LDR   r1, [r0]','r1 = counter'],['ADDS  r1, r1, #1','r1 + 1'],['STR   r1, [r0]','counter = r1'],['BX    lr','return (restores main\'s r1)']];
+  let v = 'none', zap = 2, steps = [], k = 0, timer = null;
+  el.innerHTML = `
+  <h1>Shared data: when main() and an ISR touch the same variable</h1>
+  <p class="sub">Hardware stacking saves <b>registers</b>, not <b>memory</b>. If main() is halfway through a read-modify-write when the interrupt arrives, the ISR's write can be lost. Pick where the interrupt lands (⚡), then step through.</p>
+  <div class="card">
+    <div class="row" id="r-var"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><b class="small">main(): <code>counter++;</code></b> <span class="small muted">click ⚡ to choose where the interrupt arrives</span><div class="lst" id="r-main"></div></div>
+      <div><b class="small">TIM2_IRQHandler(): <code>counter++;</code></b><div class="lst isr" id="r-isr"></div></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="r-back">◀ Back</button><button class="btn primary" id="r-step">Step ▶</button><button class="btn" id="r-play">Play</button><button class="btn" id="r-reset">Reset</button>
+      <span class="small muted" id="r-pos"></span>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div><div class="stats" id="r-vals"></div></div>
+      <div id="r-msg" class="callout" style="margin:0"></div>
+    </div>
+    <div id="r-ban"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>How often does it go wrong?</h3>
+      <p class="small">main() does <code>counter++</code> and then other work in its loop. The interrupt arrives at a random moment. An ISR increment is lost if the interrupt lands between the <code>LDR</code> and the <code>STR</code>.</p>
+      <div class="row small"><label>other work in loop: <input type="number" id="r-w" value="40" min="0" max="2000"> cycles</label><button class="btn sm" id="r-mc">Run 10,000 interrupts</button></div>
+      <div id="r-mcout" style="margin-top:10px"></div>
+      <p class="small muted" style="margin-top:8px">It fails <i>rarely</i>. That's exactly why these bugs survive testing and show up in the field.</p>
+    </div>
+    <div class="card"><h3>The three usual fixes</h3>
+      <ul class="small">
+        <li><b>Short critical section:</b> <code>__disable_irq(); counter++; __enable_irq();</code>. The interrupt waits pending for a few cycles. Use the save/restore form so it nests safely:<pre><code>uint32_t pm = __get_PRIMASK();
+__disable_irq();
+counter++;
+__set_PRIMASK(pm);   // don't blindly re-enable</code></pre></li>
+        <li><b>LDREX/STREX:</b> exception entry and return clear the exclusive monitor, so the <code>STREX</code> fails and the loop retries. No interrupt latency is added. C11 <code>atomic_fetch_add</code> compiles to this on the M33.</li>
+        <li><b>Only one side writes:</b> the ISR increments, main() only reads (an aligned 32-bit read is a single access). Or use a ring buffer with separate head and tail indexes.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card"><h3>The other half: <code>volatile</code></h3>
+    <p>Even without a race, main() may <b>never see</b> a variable change if the compiler keeps a copy in a register. Toggle the keyword and press the button.</p>
+    <div class="row"><label class="chk"><input type="checkbox" id="r-vol"> declare as <code>volatile</code></label><button class="btn sm" id="r-press" style="border-color:var(--irq);color:var(--irq)">● Press button (ISR sets the flag)</button><button class="btn sm" id="r-vreset">Reset</button></div>
+    <div class="grid2" style="margin-top:8px">
+      <pre id="r-c"></pre><pre id="r-asm"></pre>
+    </div>
+    <div id="r-vout"></div>
+  </div>`;
+
+  const vb = $('#r-var');
+  Object.entries(VAR).forEach(([id, x]) => { const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = x.name; b.dataset.id = id; b.onclick = () => { v = id; zap = id === 'none' ? 2 : id === 'cpsid' ? 2 : 1; build(); }; vb.appendChild(b); });
+
+  // build the step list for variant v with the interrupt arriving before main instruction `zap`
+  function build() {
+    stop();
+    const M = VAR[v].main;
+    const s = { counter:7, mr1:0, r2:0, ir1:'-', pm:0, mon:0, pend:0, saved:null, done:false };
+    const out = [];
+    const snap = (who, line, msg) => out.push({ who, line, msg, counter:s.counter, mr1:s.mr1, ir1:s.ir1, pm:s.pm, mon:s.mon, pend:s.pend, saved:s.saved });
+    snap('start', -1, `counter = 7 in RAM. Expected result: main +1 and ISR +1 = <b>9</b>.`);
+    let i = 0, isrDone = false, guard = 0;
+    const runIsr = () => {
+      s.pend = 0; s.saved = s.mr1; s.mon = 0;
+      snap('hw', -1, `Interrupt taken. Hardware stacks r0–r3, r12, LR, PC, xPSR: <b>main's r1 = ${s.mr1}</b> is saved on the stack.${v === 'ldrex' ? ' Exception entry also <b>clears the exclusive monitor</b>.' : ''}`);
+      s.ir1 = s.counter; snap('isr', 0, `ISR reads counter = ${s.counter}.`);
+      s.ir1++; snap('isr', 1, `ISR computes ${s.ir1}.`);
+      s.counter = s.ir1; snap('isr', 2, `ISR writes counter = <b>${s.counter}</b>.`);
+      snap('isr', 3, `ISR returns.`);
+      s.ir1 = '-'; s.mr1 = s.saved; s.saved = null;
+      snap('hw', -1, `Hardware unstacks: main's r1 is restored to <b>${s.mr1}</b>. The register is correct, but it's now a <b>stale copy</b> of counter.`);
+      isrDone = true;
+    };
+    while (guard++ < 40) {
+      if (i === zap && !isrDone && !s.pend) { s.pend = 1; if (s.pm) snap('hw', -1, `TIM2 fires, but PRIMASK = 1. It stays <b>pending</b> and main continues.`); }
+      if (s.pend && !s.pm && !isrDone) runIsr();
+      if (i >= M.length) break;
+      const ins = M[i][0].split(/\s+/)[0];
+      if (ins === 'B') { snap('main', i, `main's counter++ is complete.`); break; }
+      if (ins === 'CPSID') { s.pm = 1; snap('main', i, 'PRIMASK = 1: configurable interrupts are masked.'); }
+      else if (ins === 'CPSIE') { s.pm = 0; snap('main', i, 'PRIMASK = 0. Anything pending is taken right after this instruction.'); }
+      else if (ins === 'LDR') { s.mr1 = s.counter; snap('main', i, `main reads counter = ${s.counter} into r1.`); }
+      else if (ins === 'LDREX') { s.mr1 = s.counter; s.mon = 1; snap('main', i, `main reads counter = ${s.counter} and the exclusive monitor is set.`); }
+      else if (ins === 'ADDS') { s.mr1++; snap('main', i, `main computes r1 = ${s.mr1}.`); }
+      else if (ins === 'STR') { s.counter = s.mr1; snap('main', i, `main writes counter = <b>${s.counter}</b>.`); }
+      else if (ins === 'STREX') { if (s.mon) { s.counter = s.mr1; s.r2 = 0; snap('main', i, `Monitor still set → store succeeds, counter = <b>${s.counter}</b>, r2 = 0.`); } else { s.r2 = 1; snap('main', i, `Monitor was cleared by the exception → <b>store refused</b>, r2 = 1. Memory untouched.`); } s.mon = 0; }
+      else if (ins === 'CMP') snap('main', i, `r2 = ${s.r2}.`);
+      else if (ins === 'BNE') { if (s.r2) { snap('main', i, 'Failed, so branch back and retry with a fresh read.'); i = 0; continue; } snap('main', i, 'Succeeded, no branch.'); }
+      i++;
+    }
+    const ok = s.counter === 9;
+    out.push({ ...out[out.length - 1], who:'end', line:-1, msg: ok ? `Final counter = <b>9</b>. Both increments survived.` : `Final counter = <b>${s.counter}</b>. One increment was <b>lost</b>: main wrote back a value it read before the ISR ran.`, ok });
+    steps = out; k = 0; render();
+  }
+  function render() {
+    const x = steps[k], M = VAR[v].main;
+    $$('#r-var button').forEach(b => b.classList.toggle('on', b.dataset.id === v));
+    $('#r-main').innerHTML = M.map((m, i) => `<div class="${x.who === 'main' && x.line === i ? 'cur' : ''}"><button class="zap ${zap === i ? 'on' : ''}" data-z="${i}" title="interrupt arrives before this instruction">⚡</button>${esc(m[0])}<span class="cm">${esc(m[1])}</span></div>`).join('');
+    $('#r-isr').innerHTML = ISRC.map((m, i) => `<div class="${x.who === 'isr' && x.line === i ? 'cur' : ''}">${esc(m[0])}<span class="cm">${esc(m[1])}</span></div>`).join('');
+    $$('#r-main .zap').forEach(b => b.onclick = () => { zap = +b.dataset.z; build(); });
+    $('#r-vals').innerHTML = `<div class="stat"><b style="color:var(--sram)">${x.counter}</b><span>counter (RAM)</span></div><div class="stat"><b style="color:var(--cpu)">${x.mr1}</b><span>main's r1</span></div><div class="stat"><b style="color:var(--irq)">${x.ir1}</b><span>ISR's r1</span></div><div class="stat"><b>${x.saved === null || x.saved === undefined ? '–' : x.saved}</b><span>r1 saved on stack</span></div>` +
+      (v === 'cpsid' ? `<div class="stat"><b>${x.pm}</b><span>PRIMASK</span></div><div class="stat"><b>${x.pend}</b><span>TIM2 pending</span></div>` : '') + (v === 'ldrex' ? `<div class="stat"><b>${x.mon}</b><span>exclusive monitor</span></div>` : '');
+    $('#r-msg').innerHTML = x.msg;
+    $('#r-pos').textContent = `step ${k + 1} / ${steps.length}`;
+    $('#r-ban').innerHTML = x.who === 'end' ? `<div class="banner ${x.ok ? 'good' : 'bad'}">${x.ok ? '✓ No lost update' : '⛔ Lost update: expected 9'}</div>` : '';
+    $('#r-back').disabled = k === 0; $('#r-step').disabled = k === steps.length - 1;
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; $('#r-play').textContent = 'Play'; } }
+  onCleanup(stop);
+  $('#r-step').onclick = () => { stop(); if (k < steps.length - 1) { k++; render(); } };
+  $('#r-back').onclick = () => { stop(); if (k > 0) { k--; render(); } };
+  $('#r-reset').onclick = () => { stop(); k = 0; render(); };
+  $('#r-play').onclick = () => { if (timer) return stop(); if (k >= steps.length - 1) k = 0; $('#r-play').textContent = 'Pause'; timer = setInterval(() => { if (k >= steps.length - 1) return stop(); k++; render(); }, 900); };
+  $('#r-mc').onclick = () => {
+    const W = Math.max(0, +$('#r-w').value || 0), loop = 2 + 1 + 1 + W + 2;
+    let lost = 0, lostP = 0; const n = 10000;
+    for (let j = 0; j < n; j++) { const c = Math.floor(Math.random() * loop); if (c < 3) lost++; }
+    const pct = (100 * lost / n).toFixed(1);
+    $('#r-mcout').innerHTML = `<div class="stats"><div class="stat"><b style="color:var(--clash)">${lost}</b><span>ISR increments lost (no protection)</span></div><div class="stat"><b>${pct}%</b><span>of interrupts</span></div><div class="stat"><b style="color:var(--ok)">${lostP}</b><span>lost with __disable_irq or LDREX</span></div></div>
+      <div class="small muted" style="margin-top:4px">The window is 3 of ${loop} loop cycles: the 2-cycle LDR and the ADDS. If the interrupt arrives during either, it's taken before the STR.</div>`;
+  };
+  // volatile demo
+  let vol = false, pressed = false, vt = null;
+  function vdraw() {
+    $('#r-c').innerHTML = esc(`${vol ? 'volatile ' : ''}uint8_t button_pressed = 0;\n\nvoid HAL_GPIO_EXTI_Falling_Callback(uint16_t pin)\n{\n    button_pressed = 1;      // runs in the ISR\n}\n\nint main(void)\n{\n    ...\n    while (!button_pressed) { }   // wait\n    BSP_LED_On(LED2);\n}`);
+    $('#r-asm').innerHTML = esc(vol
+      ? `@ typical -O2 output (simplified)\n    ldr   r2, =button_pressed\n.L2:\n    ldrb  r3, [r2]     @ re-read RAM every pass\n    cmp   r3, #0\n    beq   .L2\n    bl    BSP_LED_On`
+      : `@ typical -O2 output (simplified)\n    ldr   r2, =button_pressed\n    ldrb  r3, [r2]     @ read ONCE\n.L2:\n    cmp   r3, #0       @ tests the register copy\n    beq   .L2          @ forever\n    bl    BSP_LED_On`);
+    let o;
+    if (!pressed) o = `<div class="banner info">main() is waiting in the loop…</div>`;
+    else if (vol) o = `<div class="banner good">✓ The ISR set button_pressed = 1 in RAM. The loop re-read it and exited. LED on.</div>`;
+    else o = `<div class="banner bad">⛔ The ISR set button_pressed = 1 in RAM, but the loop only tests r3, a copy read once before the loop. It never exits. (At -O0 it might work, which is why this bug appears when you turn optimisation on.)</div>`;
+    $('#r-vout').innerHTML = o;
+  }
+  $('#r-vol').onchange = e => { vol = e.target.checked; pressed = false; vdraw(); };
+  $('#r-press').onclick = () => { pressed = true; vdraw(); };
+  $('#r-vreset').onclick = () => { pressed = false; vdraw(); };
+  vdraw();
+  build();
+  nextBtn(el);
+});
+
+/* =========================================================
+   5. Registers & vector table
+   ========================================================= */
+mod('regs', 'NVIC registers', 'Calculator + full H533 vector table', el => {
+  el.innerHTML = `
+  <h1>NVIC registers and the vector table</h1>
+  <p class="sub">Every <code>HAL_NVIC_…</code> call turns into one write to a register in the System Control Space at <code>0xE000E000</code>. Pick any interrupt to see exactly which bit and byte it touches.</p>
+  <div class="card">
+    <div class="row">
+      <label class="small">Interrupt <select id="x-irq" style="max-width:380px"></select></label>
+      <label class="small">Priority <select id="x-prio"></select></label>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div id="x-out"></div>
+      <div><h3>Generated code</h3><pre id="x-code"></pre></div>
+    </div>
+    <h3 style="margin-top:10px">Enable bits: <code>NVIC->ISER[0..4]</code> (one bit per IRQ)</h3>
+    <div id="x-bits"></div>
+    <div class="small muted" style="margin-top:4px">Hatched = no interrupt at that number on the H533. The same layout is repeated for ICER (clear enable), ISPR (set pending), ICPR (clear pending) and IABR (active).</div>
+    <h3 style="margin-top:14px">The priority byte</h3>
+    <div id="x-byte"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Priority grouping (AIRCR.PRIGROUP)</h3>
+      <p class="small">The 4 priority bits can be split into <b>preemption</b> (decides who may interrupt whom) and <b>sub-priority</b> (only breaks ties between pending requests). <code>HAL_Init()</code> picks group 4: all preemption, which is the simplest choice. Keep it.</p>
+      <div class="row small"><select id="x-grp">${[4,3,2,1,0].map(g => `<option value="${g}" ${g === 4 ? 'selected' : ''}>NVIC_PRIORITYGROUP_${g}</option>`).join('')}</select></div>
+      <div id="x-grpout" style="margin-top:10px"></div>
+    </div>
+    <div class="card"><h3>Other core registers you'll meet</h3>
+      <table class="t small">
+        <tr><th>Register</th><th>Address</th><th>Use</th></tr>
+        <tr><td class="mono">SCB->ICSR</td><td class="mono">0xE000ED04</td><td>VECTACTIVE (what's running now), VECTPENDING (most urgent pending), PENDSVSET, PENDSTSET</td></tr>
+        <tr><td class="mono">SCB->VTOR</td><td class="mono">0xE000ED08</td><td>Where the vector table is. A bootloader moves it for the application.</td></tr>
+        <tr><td class="mono">SCB->AIRCR</td><td class="mono">0xE000ED0C</td><td>PRIGROUP, plus SYSRESETREQ (software reset)</td></tr>
+        <tr><td class="mono">SCB->SHPR1..3</td><td class="mono">0xE000ED18–23</td><td>Priorities of core exceptions (SysTick = byte 0xE000ED23)</td></tr>
+        <tr><td class="mono">SCB->SHCSR</td><td class="mono">0xE000ED24</td><td>Enable MemManage / BusFault / UsageFault (otherwise they escalate to HardFault)</td></tr>
+        <tr><td class="mono">NVIC->STIR</td><td class="mono">0xE000EF00</td><td>Write an IRQ number to set it pending (software trigger)</td></tr>
+        <tr><td class="mono">PRIMASK, BASEPRI, FAULTMASK</td><td class="mono">core regs</td><td>Not memory-mapped. Accessed with <code>MRS</code>/<code>MSR</code>, <code>__disable_irq()</code>, <code>__set_BASEPRI()</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card"><h3>STM32H533 vector table (${IRQS.length} entries, from stm32h533xx.h)</h3>
+    <div class="row"><input type="text" id="x-q" placeholder="filter: usart, dma, 27, tim…" style="width:260px"></div>
+    <div style="max-height:420px;overflow:auto;margin-top:8px"><table class="t click small" id="x-tab"></table></div>
+  </div>`;
+
+  const sel = $('#x-irq');
+  sel.innerHTML = IRQS.map(([n, name]) => `<option value="${n}" ${n === 27 ? 'selected' : ''}>${n} · ${name}${n < 0 ? ' (core)' : ''}</option>`).join('');
+  $('#x-prio').innerHTML = Array.from({ length: 16 }, (_, i) => `<option ${i === 0 ? 'selected' : ''}>${i}</option>`).join('');
+  const FIXED = { Reset:-4, NonMaskableInt:-2, HardFault:-1 };
+  const IMPL = new Set(IRQS.map(x => x[0]));
+  function update() {
+    const n = +sel.value, p = +$('#x-prio').value;
+    const [, name, desc] = IRQS.find(x => x[0] === n);
+    const h = handlerName(n, name), vec = n + 16, va = vecAddr(n);
+    let out = `<table class="t small"><tr><td style="width:42%">Description</td><td>${esc(desc)}</td></tr>
+      <tr><td>IRQn / exception number</td><td class="mono">${n} / ${vec}  (IPSR = ${vec} while it runs)</td></tr>
+      <tr><td>Vector address</td><td class="mono">${hex(VTOR)} + 4 × ${vec} = <b>${hex(va)}</b></td></tr>
+      <tr><td>Handler symbol</td><td class="mono">${esc(h)}</td></tr>`;
+    let code;
+    if (n >= 0) {
+      const w = n >> 5, b = n & 31, m = hex((1 << b) >>> 0);
+      out += `<tr><td>Enable (ISER${w})</td><td class="mono">${hex(0xE000E100 + 4 * w)} bit ${b}</td></tr>
+        <tr><td>Disable (ICER${w})</td><td class="mono">${hex(0xE000E180 + 4 * w)} bit ${b}</td></tr>
+        <tr><td>Set / clear pending</td><td class="mono">${hex(0xE000E200 + 4 * w)} / ${hex(0xE000E280 + 4 * w)}</td></tr>
+        <tr><td>Active (IABR${w})</td><td class="mono">${hex(0xE000E300 + 4 * w)} bit ${b}</td></tr>
+        <tr><td>Priority byte (IPR[${n}])</td><td class="mono">${hex(0xE000E400 + n)} = 0x${(p << 4).toString(16).toUpperCase().padStart(2, '0')}</td></tr></table>`;
+      code = `/* HAL (what CubeMX generates) */\nHAL_NVIC_SetPriority(${name}_IRQn, ${p}, 0);\nHAL_NVIC_EnableIRQ(${name}_IRQn);\n\n/* CMSIS (what HAL calls) */\nNVIC_SetPriority(${name}_IRQn, ${p});   // writes ${p} << 4\nNVIC_EnableIRQ(${name}_IRQn);\n\n/* Raw registers (what CMSIS does) */\nNVIC->IPR[${n}]  = 0x${(p << 4).toString(16).toUpperCase().padStart(2, '0')};        // byte at ${hex(0xE000E400 + n)}\nNVIC->ISER[${w}] = ${m};  // write-1-to-set: other bits unaffected\n\n/* Handy in the debugger or for testing */\nNVIC->ISPR[${w}] = ${m};  // make it pending → handler runs\nNVIC->STIR = ${n};              // same thing\n\nvoid ${h}(void) { /* clear the peripheral flag here! */ }`;
+    } else if (FIXED[name] !== undefined) {
+      out += `<tr><td>Priority</td><td>Fixed at <b>${FIXED[name]}</b>: more urgent than any configurable interrupt. Can't be disabled${name === 'HardFault' ? ' (except by FAULTMASK)' : ''}.</td></tr></table>`;
+      code = `/* ${name} has a fixed priority (${FIXED[name]}). Nothing to configure. */\nvoid ${h}(void)\n{\n    ${name === 'HardFault' ? 'while (1) { }   // inspect SCB->CFSR, SCB->HFSR, and the stacked PC' : name === 'Reset' ? '/* startup code: copy .data, zero .bss, SystemInit(), main() */' : '/* clock security system etc. */'}\n}`;
+    } else {
+      const ba = 0xE000ED18 + (vec - 4), reg = vec <= 7 ? 1 : vec <= 11 ? 2 : 3;
+      const en = { SysTick:'SysTick->CTRL TICKINT bit (HAL_InitTick does this)', PendSV:'set by software via SCB->ICSR PENDSVSET', SVCall:'raised by the SVC instruction', MemoryManagement:'SCB->SHCSR MEMFAULTENA', BusFault:'SCB->SHCSR BUSFAULTENA', UsageFault:'SCB->SHCSR USGFAULTENA', SecureFault:'SCB->SHCSR SECUREFAULTENA', DebugMonitor:'DCB->DEMCR MON_EN' }[name];
+      out += `<tr><td>Priority byte (SHPR${reg})</td><td class="mono">${hex(ba)} = 0x${(p << 4).toString(16).toUpperCase().padStart(2, '0')}</td></tr>
+        <tr><td>Enabled by</td><td>${esc(en)}</td></tr>
+        <tr><td>Note</td><td>Core exceptions aren't in ISER. The NVIC_* functions handle negative IRQn by writing SCB->SHPR instead.</td></tr></table>`;
+      code = `HAL_NVIC_SetPriority(${name}_IRQn, ${p}, 0);\n/* → CMSIS NVIC_SetPriority sees IRQn < 0 and writes */\nSCB->SHPR[${vec - 4}] = 0x${(p << 4).toString(16).toUpperCase().padStart(2, '0')};   // byte at ${hex(ba)}\n\nvoid ${h}(void) { ${name === 'SysTick' ? 'HAL_IncTick();' : ''} }`;
+    }
+    $('#x-out').innerHTML = out;
+    $('#x-code').textContent = code;
+    let bits = `<div class="bits">`;
+    for (let w = 0; w < 5; w++) {
+      bits += `<div class="lbl mono">ISER${w}</div>`;
+      for (let b = 31; b >= 0; b--) { const q = w * 32 + b; bits += `<div class="b ${IMPL.has(q) ? '' : 'na'} ${q === n ? 'hit' : ''}" title="IRQ ${q}">${b % 4 === 0 || q === n ? q : ''}</div>`; }
+    }
+    $('#x-bits').innerHTML = bits + `</div>`;
+    const v8 = p << 4;
+    let by = `<div class="byte">`;
+    for (let i = 7; i >= 0; i--) by += `<div class="k">bit ${i}</div>`;
+    for (let i = 7; i >= 0; i--) by += `<div class="${i >= 4 ? 'pre' : 'na'}">${(v8 >> i) & 1}</div>`;
+    by += `</div><p class="small" style="margin-top:8px">The H5 implements only the <b>top 4 bits</b> (<code>__NVIC_PRIO_BITS = 4</code>). The low 4 read as 0 and ignore writes. That's why CMSIS shifts: priority ${p} is stored as <b>0x${v8.toString(16).toUpperCase().padStart(2, '0')}</b>. Writing <code>NVIC->IPR[n] = ${p || 2}</code> by hand would land in the ignored bits and give priority <b>0</b>, the most urgent!</p>`;
+    $('#x-byte').innerHTML = by;
+    $$('#x-tab tbody tr').forEach(tr => tr.classList.toggle('sel', +tr.dataset.n === n));
+  }
+  function grp() {
+    const g = +$('#x-grp').value, pre = g, sub = 4 - g;
+    let by = `<div class="byte">`;
+    for (let i = 7; i >= 0; i--) by += `<div class="k">bit ${i}</div>`;
+    for (let i = 7; i >= 0; i--) { const c = i < 4 ? 'na' : (i - 4) >= sub ? 'pre' : 'subp'; by += `<div class="${c}">${i < 4 ? '–' : c === 'pre' ? 'P' : 'S'}</div>`; }
+    by += `</div>`;
+    $('#x-grpout').innerHTML = by + `<p class="small" style="margin-top:8px"><b>${pre}</b> preemption bit${pre === 1 ? '' : 's'} → ${1 << pre} level${pre ? 's' : ''} that can nest. <b>${sub}</b> sub-priority bit${sub === 1 ? '' : 's'} → tie-break only.${g === 4 ? ' The sub-priority argument of HAL_NVIC_SetPriority is ignored.' : ''}${g === 0 ? ' Nothing can preempt anything: no nesting at all.' : ''}</p>`;
+  }
+  function table(q) {
+    q = (q || '').toLowerCase();
+    const rows = IRQS.filter(([n, name, d]) => !q || String(n) === q || name.toLowerCase().includes(q) || d.toLowerCase().includes(q));
+    $('#x-tab').innerHTML = `<thead><tr><th>IRQn</th><th>Exc #</th><th>Vector addr</th><th>Handler</th><th>Description</th></tr></thead><tbody>` +
+      rows.map(([n, name, d]) => `<tr data-n="${n}"><td class="mono">${n}</td><td class="mono">${n + 16}</td><td class="mono">${hex(vecAddr(n))}</td><td class="mono">${esc(handlerName(n, name))}</td><td>${esc(d)}</td></tr>`).join('') + `</tbody>`;
+    $$('#x-tab tbody tr').forEach(tr => tr.onclick = () => { sel.value = tr.dataset.n; update(); });
+    update();
+  }
+  sel.onchange = update; $('#x-prio').onchange = update; $('#x-grp').onchange = grp;
+  $('#x-q').oninput = e => table(e.target.value);
+  table(''); grp();
+  nextBtn(el);
+});
+
+/* =========================================================
+   6. Bug clinic
+   ========================================================= */
+mod('bugs', 'Bug clinic', 'Symptoms → causes → fixes', el => {
+  const B = [
+    ['My handler never runs', 'Breakpoint in the handler is never hit. The peripheral flag is set.',
+      'One of the switches is off: peripheral IE bit (TCIE, RXNEIE…), <code>HAL_NVIC_EnableIRQ</code>, PRIMASK still set, or BASEPRI too low. Or the handler name is misspelled, so the weak alias <code>Default_Handler</code> (an infinite loop) is used instead.',
+      'Walk the <b>Path of an interrupt</b> module left to right. Check NVIC ISER/ISPR in the debugger\'s SFR view. If it is stuck in Default_Handler, check the spelling against startup_stm32h533xx.s.'],
+    ['main() freezes after the first interrupt', 'LED stops blinking. The debugger always halts in the same handler.',
+      'The handler doesn\'t clear the peripheral flag. The IRQ line stays high, so it re-pends and tail-chains forever.',
+      'Clear the flag (or let the HAL IRQHandler do it) at the <b>start</b> of the handler.'],
+    ['Handler runs twice for one event', 'A counter in the ISR goes up by 2.',
+      'The flag is cleared at the very <b>end</b> of the ISR. The write is still on its way through the bus when the exception returns, so the NVIC still sees the line high and re-enters once.',
+      'Clear the flag early, or read the register back (or use <code>__DSB()</code>) after clearing it.'],
+    ['HAL_Delay() inside a callback hangs', 'The board locks up as soon as the button is pressed.',
+      'HAL_Delay waits for <code>uwTick</code>, which only SysTick increments. SysTick has priority 15 (TICK_INT_PRIORITY), so it can\'t preempt your ISR.',
+      'Never wait in an ISR: set a flag and do the work in main(). If you really must, give SysTick a more urgent priority than the caller.'],
+    ['Variable set in the ISR is never seen', 'Works at -O0, breaks at -O2.',
+      'Without <code>volatile</code>, the compiler may keep the variable in a register.',
+      'Declare ISR-shared variables <code>volatile</code>. (volatile doesn\'t make ++ atomic. See the next card.)'],
+    ['Counts are occasionally missing', 'A counter updated in both main() and an ISR drifts by a few per hour.',
+      'A read-modify-write race: the interrupt lands between main\'s LDR and STR.',
+      'A short critical section (save and restore PRIMASK), LDREX/STREX (C11 atomics), or let only one side write.'],
+    ['Interrupt fires the moment I enable it', 'The handler runs once at startup, before any real event.',
+      'The flag (or NVIC pending bit) was set earlier: during init, by a previous run, or by noise. Enabling just releases it.',
+      'Clear the peripheral flag and call <code>NVIC_ClearPendingIRQ()</code> before <code>NVIC_EnableIRQ()</code>.'],
+    ['Priority doesn\'t behave as expected', 'An "important" interrupt gets delayed.',
+      'Either the numbers were read backwards (0 is the <b>most</b> urgent), or the raw register was written without shifting: <code>NVIC->IPR[n] = 2</code> → priority 0.',
+      'Use HAL/CMSIS functions, which shift by 4. Think "rank", not "importance".'],
+    ['UART loses bytes when the DMA is busy', 'Overrun errors (ORE) under load.',
+      'A higher-priority ISR runs too long (printf, loops), so USART2\'s handler starts too late.',
+      'Keep ISRs short: copy data, set a flag, leave. Or move the bulk work to the DMA (see DMA Lab).'],
+    ['Interrupts stay off after a function returns early', 'Everything stops working after an error path.',
+      '<code>__disable_irq()</code> at the top, then a <code>return</code> before <code>__enable_irq()</code>.',
+      'Use the save/restore pattern and a single exit point. Keep critical sections a few lines long.'],
+  ];
+  el.innerHTML = `<h1>Bug clinic</h1><p class="sub">The interrupt bugs you'll actually hit, roughly in the order you'll hit them.</p><div class="grid2">` +
+    B.map(([t, s, c, f]) => `<div class="bug"><h3>${t}</h3><div class="k">Symptom</div><div class="small">${s}</div><div class="k">Cause</div><div class="small">${c}</div><div class="k" style="color:var(--ok)">Fix</div><div class="small">${f}</div></div>`).join('') + `</div>`;
+  nextBtn(el);
+});
+
+/* =========================================================
+   7. Quiz
+   ========================================================= */
+mod('quiz', 'Quiz', 'Check yourself', el => {
+  const Q = [
+    ['When does the NVIC check for interrupt requests?', ['On every clock, in parallel with the CPU, costing no CPU instructions', 'Whenever the CPU executes a special "check interrupts" instruction', 'Once per millisecond, when SysTick fires', 'Only when main() calls HAL functions'], 0, 'It is separate clocked logic next to the core. The CPU only pays when an interrupt is actually taken.'],
+    ['TCF is set and TCIE = 1, but NVIC_EnableIRQ() was never called. What happens?', ['The NVIC sets the pending bit but never starts the handler. Enabling it later runs the handler at once', 'Nothing at all: the event is lost', 'The handler runs anyway', 'A HardFault'], 0, 'Pending is a latch. The request waits until it is allowed.'],
+    ['A priority-1 ISR is running. A priority-3 interrupt becomes pending. What happens?', ['It waits, then runs (tail-chained) when the priority-1 ISR returns', 'It preempts, because 3 > 1', 'It is discarded', 'Both run at the same time'], 0, 'Lower number = more urgent. 3 is less urgent than 1.'],
+    ['Two interrupts both have priority 4. One is running when the other arrives.', ['The second waits. Equal priority never preempts', 'The second preempts', 'The one with the higher IRQ number runs', 'HardFault'], 0, 'Preemption needs strictly more urgent priority. Ties only decide the order between pending requests.'],
+    ['Which registers does the hardware push on exception entry (no FPU use)?', ['r0–r3, r12, LR, PC, xPSR', 'r0–r12', 'All registers including SP', 'None: the handler must save them'], 0, 'Exactly the registers a C function may overwrite. That\'s why a handler can be a plain C function.'],
+    ['Your ISR returns without clearing the peripheral flag. What is the symptom?', ['The handler re-enters immediately, over and over. main() looks frozen', 'Nothing: the NVIC cleared pending on entry', 'The interrupt is disabled automatically', 'HardFault'], 0, 'The line stays high, so the NVIC marks it pending again as soon as it\'s no longer active.'],
+    ['On the H5, NVIC->IPR[24] = 2; gives IRQ 24 which priority?', ['0 (the most urgent)', '2', '32', '15'], 0, 'Only bits 7:4 exist. 2 lands in bits 3:0 and is ignored. Use NVIC_SetPriority, which shifts by 4.'],
+    ['Why does HAL_Delay(1) inside the EXTI callback hang?', ['SysTick (priority 15) can\'t preempt the EXTI ISR (priority 2), so uwTick never advances', 'HAL_Delay disables interrupts', 'EXTI disables SysTick', 'The stack overflows'], 0, 'The GPIO_EXTI README warns about this.'],
+    ['Where is the address of IRQ 27\'s handler stored?', ['0x080000AC', '0x0800006C', '0x08000027', '0xE000E11B'], 0, '0x08000000 + 4 × (27 + 16) = 0x080000AC.'],
+    ['Why must a flag set in an ISR and polled in main() be volatile?', ['Otherwise the compiler may read it once into a register and never re-read RAM', 'Otherwise the ISR can\'t write it', 'volatile makes ++ atomic', 'volatile puts it in a faster SRAM'], 0, 'volatile forces a real memory access every time. It doesn\'t make read-modify-write atomic.'],
+    ['What is tail-chaining?', ['Going straight from one handler to the next pending one without unstacking and restacking', 'Calling one ISR from another', 'Linking DMA descriptors', 'Nesting two interrupts'], 0, 'It costs 6 cycles instead of 10 + 12.'],
+    ['Inside a handler, LR reads 0xFFFFFFxx. What is it?', ['EXC_RETURN: a code that tells the hardware to do an exception return on BX lr', 'A corrupted return address', 'The address of the vector table', 'A HardFault indicator'], 0, 'The real return address is in the stacked frame, not in LR.'],
+    ['Which mask blocks only interrupts at a certain priority and below (less urgent)?', ['BASEPRI', 'PRIMASK', 'ISER', 'VTOR'], 0, 'PRIMASK blocks all configurable interrupts. BASEPRI leaves the most urgent ones running.'],
+  ];
+  const order = Q.map(q => { const idx = q[1].map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } return idx; });
+  let score = 0, answered = 0;
+  el.innerHTML = `<h1>Quiz</h1><p class="sub">${Q.length} questions. Each one links back to a module.</p><div id="qz"></div><div class="card" id="qs"></div>`;
+  const qz = $('#qz');
+  Q.forEach(([q, opts, right, why], qi) => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h3>${qi + 1}. ${esc(q)}</h3>` + order[qi].map(oi => `<button class="qopt" data-o="${oi}">${esc(opts[oi])}</button>`).join('') + `<div class="small" style="margin-top:6px;display:none"></div>`;
+    $$('.qopt', c).forEach(b => b.onclick = () => {
+      const o = +b.dataset.o; answered++; if (o === right) score++;
+      $$('.qopt', c).forEach(x => { x.disabled = true; if (+x.dataset.o === right) x.classList.add('right'); });
+      if (o !== right) b.classList.add('wrong');
+      const ex = c.lastElementChild; ex.style.display = 'block'; ex.innerHTML = (o === right ? '✓ ' : '✗ ') + esc(why);
+      $('#qs').innerHTML = `<b>Score: ${score} / ${answered}</b>${answered === Q.length ? (score === Q.length ? ' · Perfect!' : ' · Review the modules for the ones you missed.') : ''}`;
+    });
+    qz.appendChild(c);
+  });
+  $('#qs').innerHTML = '<span class="muted">Score appears as you answer.</span>';
+  nextBtn(el);
+});
+
+/* =========================================================
+   8. On the board
+   ========================================================= */
+mod('board', 'Try it on the board', 'Experiments with your NUCLEO-H533RE', el => {
+  const base = 'STM32CubeH5_v1.5.0/Projects/NUCLEO-H533RE/Examples';
+  el.innerHTML = `
+  <h1>Try it on the NUCLEO-H533RE</h1>
+  <p class="sub">This page never touches the board. When you're ready, these experiments reproduce each module on real hardware, starting from examples already in your Cube package.</p>
+  <div class="card"><table class="t">
+    <tr><th style="width:30px">#</th><th>Experiment</th><th>Start from</th><th>What you should see</th></tr>
+    <tr><td>1</td><td><b>Look inside a handler.</b> Build GPIO_EXTI and set a breakpoint in <code>EXTI13_IRQHandler</code>. Press B1 (blue).</td><td class="mono small">${base}/GPIO/GPIO_EXTI</td><td>Registers view: xPSR low bits = <b>40</b> (0x28), LR = <b>0xFFFFFFxx</b>. Memory view at SP: the 8-word frame. Word 6 is the return PC in main.</td></tr>
+    <tr><td>2</td><td><b>Fire it without the button.</b> While halted in main, write <code>0x01000000</code> to <code>0xE000E200</code> (NVIC ISPR0, bit 24), then resume.</td><td class="small">same</td><td>LED toggles with no button press. Pending is "just a bit".</td></tr>
+    <tr><td>3</td><td><b>Pending survives disable.</b> In main: <code>HAL_NVIC_DisableIRQ(EXTI13_IRQn)</code>, press the button, wait, then <code>HAL_NVIC_EnableIRQ</code>.</td><td class="small">same</td><td>The toggle happens at enable time, not at press time.</td></tr>
+    <tr><td>4</td><td><b>Forget the flag.</b> Replace <code>HAL_GPIO_EXTI_IRQHandler()</code> in the handler with just <code>BSP_LED_Toggle(LED2)</code>.</td><td class="small">same</td><td>LED goes dim (toggling at MHz speed). main() never runs. Halting always lands in the handler.</td></tr>
+    <tr><td>5</td><td><b>The HAL_Delay hang.</b> Add <code>HAL_Delay(500)</code> in <code>HAL_GPIO_EXTI_Falling_Callback</code>. Then fix it with <code>HAL_NVIC_SetPriority(SysTick_IRQn, 0, 0)</code>.</td><td class="small">same</td><td>The first version hangs on press. The second works (but is still bad practice).</td></tr>
+    <tr><td>6</td><td><b>Measure latency</b> with the cycle counter (snippet below).</td><td class="small">any project</td><td>Roughly 12 cycles plus Flash wait states. Try with ICACHE on and off.</td></tr>
+    <tr><td>7</td><td><b>Make the race happen.</b> TIM2 at 100 kHz doing <code>counter++</code>, and main doing <code>counter++</code> plus a loop count. Compare totals with and without <code>__disable_irq()</code>.</td><td class="mono small">${base}/CORTEX/CORTEXM_SysTick (for structure)</td><td>Without protection the sum comes up short. With it, the sum is exact.</td></tr>
+    <tr><td>8</td><td><b>DMA + interrupt together.</b> Revisit DMA_FLASHToRAM: put a breakpoint in <code>GPDMA1_Channel0_IRQHandler</code> and check IPSR = 43.</td><td class="mono small">${base}/DMA/DMA_FLASHToRAM</td><td>Ties DMA Lab to this lab: TCF → IRQ 27 → vector 43 → callback.</td></tr>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><h3>Measuring interrupt latency (experiment 6)</h3>
+<pre><code>volatile uint32_t t_pend, t_isr;
+
+void EXTI13_IRQHandler(void)
+{
+  t_isr = DWT->CYCCNT;               /* first thing */
+  HAL_GPIO_EXTI_IRQHandler(BUTTON_USER_PIN);
+}
+
+/* in main(), after HAL_Init() and the EXTI setup */
+DCB->DEMCR |= DCB_DEMCR_TRCENA_Msk;  /* turn on the DWT */
+DWT->CYCCNT = 0;
+DWT->CTRL  |= DWT_CTRL_CYCCNTENA_Msk;
+
+t_pend = DWT->CYCCNT;
+NVIC_SetPendingIRQ(EXTI13_IRQn);     /* software trigger */
+__DSB(); __ISB();
+/* inspect (t_isr - t_pend) in the debugger */</code></pre>
+      <p class="small muted">The result includes the store to ISPR and reading CYCCNT in the handler, so expect a bit more than 12.</p>
+    </div>
+    <div class="card"><h3>Debugger tips (STM32CubeIDE)</h3>
+      <ul class="small">
+        <li><b>SFRs view → NVIC</b>: ISER/ISPR/IABR show enabled, pending and active live while halted.</li>
+        <li><b>Registers view</b>: xPSR → IPSR tells you which exception you're in (0 = thread).</li>
+        <li><b>Fault Analyzer</b>: when you land in HardFault_Handler, it decodes the stacked frame and CFSR for you.</li>
+        <li>A breakpoint in a handler <b>stops time for the CPU, not for peripherals</b>. UART bytes keep arriving and timers keep counting, so expect overruns after a long halt.</li>
+        <li>Stuck in <code>Default_Handler</code>? Read <code>SCB->ICSR & 0x1FF</code> (VECTACTIVE) and subtract 16. That's the IRQn with no handler.</li>
+      </ul>
+    </div>
+  </div>`;
+});
+
+/*__MODULES_END__*/
+
+/* ================= boot ================= */
+const nav = $('#navlist'), main = $('#main');
+MODULES.forEach((m, i) => {
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="n">${i}</span><span>${esc(m.title)}<br><span class="muted" style="font-size:11.5px;font-weight:400">${esc(m.sub)}</span></span>`;
+  b.onclick = () => show(i);
+  nav.appendChild(b);
+});
+let cur = -1;
+function show(i) {
+  cleanups.forEach(f => { try { f(); } catch (e) {} }); cleanups = [];
+  cur = i; main.innerHTML = '';
+  $$('#navlist button').forEach((b, j) => b.classList.toggle('on', j === i));
+  MODULES[i].render(main);
+  if (MODULES[i].id === 'overview') nextBtn(main);
+  history.replaceState(null, '', '#' + MODULES[i].id);
+  window.scrollTo(0, 0);
+}
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight' && cur < MODULES.length - 1) show(cur + 1);
+  if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
+});
+const start = MODULES.findIndex(m => '#' + m.id === location.hash);
+show(start >= 0 ? start : 0);
+</script>
+</body>
+</html>

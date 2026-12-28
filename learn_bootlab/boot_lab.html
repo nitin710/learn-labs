@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boot Lab · STM32H533</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f6f6f3;--panel:#ffffff;--ink:#1d1d1f;--muted:#6b6b72;--line:#e2e2de;--code-bg:#f1f1ed;--accent:#2f6fdb;--ok:#23824a;--clash:#d23c3c;
+  --gray:#6f6f78;--secondary:#6f6f78;--blue:#2f6fdb;--purple:#8a4fd1;--orange:#b86a00;--green:#23824a;--teal:#0b7f85;--pink:#cc3a78;--indigo:#5450c8;--red:#d23c3c;--brown:#8a6242;--mint:#0d8a72;--cyan:#1a7fa6;--yellow:#94790a;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131315;--panel:#1c1c1f;--ink:#ececf1;--muted:#9a9aa4;--line:#2f2f35;--code-bg:#26262b;--accent:#5b93f5;--ok:#4cc47e;--clash:#f06464;
+  --gray:#a0a0ab;--secondary:#a0a0ab;--blue:#6b9ff7;--purple:#b083f0;--orange:#f2a43a;--green:#4cc47e;--teal:#36c4ca;--pink:#f075a6;--indigo:#9a97f5;--red:#f06464;--brown:#c79c78;--mint:#4fd1b5;--cyan:#5bc0e6;--yellow:#dcc04a;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:270px minmax(0,1fr)}
+#nav{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:18px 12px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#2f6fdb,#8a4fd1);color:#fff;font-weight:700;font-size:11px;display:grid;place-items:center;flex:none}
+.brand small{display:block;color:var(--muted);font-size:12px}
+#navlist{display:flex;flex-direction:column;gap:2px}
+#navlist button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;line-height:1.3}
+#navlist button .n{color:var(--muted);font-variant-numeric:tabular-nums;width:16px;flex:none}
+#navlist button small{display:block;color:var(--muted);font-size:11.5px;font-weight:400}
+#navlist button.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+#navlist button.on .n{color:var(--accent)}
+#navlist button:hover:not(.on){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.navfoot{margin-top:auto;font-size:12px;color:var(--muted);padding:0 8px}
+main{padding:28px 36px 90px;max-width:1280px;width:100%;min-width:0}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 22px;max-width:820px}
+h2{font-size:18px;margin:26px 0 10px}
+h3{font-size:15px;margin:0 0 10px}
+p{margin:0 0 10px;max-width:860px}
+ul,ol{margin:0 0 10px;padding-left:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;min-width:0}
+.card>:last-child,.callout>:last-child{margin-bottom:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.g-map{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:start}
+.g-side{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+code,.mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.87em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--code-bg);padding:12px 14px;border-radius:8px;overflow:auto;font-size:12.5px;line-height:1.5;margin:8px 0;font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
+.btn{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn.primary{background:#2f6fdb;border-color:#2f6fdb;color:#fff}
+.btn.fire{background:#b45309;border-color:#b45309;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{font-size:12px;padding:1px 8px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:10px}
+.sp{flex:1}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer}
+select,input[type=text]{font:inherit;font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);max-width:100%}
+input[type=text]{width:270px}
+textarea{width:100%;min-height:290px;resize:vertical;font:12.5px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;tab-size:2;white-space:pre;overflow:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-size:13px;border:0;background:var(--panel);color:var(--ink);padding:5px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:#2f6fdb;color:#fff}
+.seg button:focus-visible{outline-offset:-3px}
+.callout{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel));padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.warn{border-color:var(--orange);background:color-mix(in srgb,var(--orange) 9%,var(--panel))}
+.callout.bad{border-color:var(--clash);background:color-mix(in srgb,var(--clash) 8%,var(--panel))}
+.callout.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--panel))}
+.callout.st{border-color:var(--indigo);background:color-mix(in srgb,var(--indigo) 8%,var(--panel))}
+.callout .lab{font-size:12px;font-weight:700;color:var(--indigo)}
+.callout p{max-width:none}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.xs{font-size:12px}
+.tw{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:13.5px}
+table.t td,table.t th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.t th{font-size:11.5px;color:var(--muted);font-weight:600}
+table.t.wrapm td .mono,table.t td.brk{overflow-wrap:anywhere}
+table.t td.nw{white-space:nowrap}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);flex:none;margin-right:5px}
+.tag{display:inline-block;font:600 11.5px/1.5 "SF Mono",ui-monospace,Menlo,monospace;padding:1px 8px;border-radius:99px;color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 14%,transparent)}
+.mlink{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.foot{margin-top:26px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.red{color:var(--clash)}.grn{color:var(--ok)}.org{color:var(--orange)}
+/* big picture */
+.stages{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:18px 0}
+.stages button{position:relative;border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.stages .c{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:var(--panel);border:1px solid var(--line);position:relative;z-index:1}
+.stages button+button::before{content:"";position:absolute;top:26px;right:calc(50% + 26px);width:calc(100% - 52px);height:2px;background:var(--line)}
+.stages button[aria-pressed=true] .c{background:#2f6fdb;border-color:#2f6fdb;color:#fff}
+.stages button:hover .c{border-color:var(--accent)}
+.files{background:color-mix(in srgb,var(--indigo) 8%,var(--panel));border-radius:8px;padding:10px 12px;font-size:13px}
+.files div{overflow-wrap:anywhere}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:12px}
+.gloss div{background:color-mix(in srgb,var(--muted) 8%,transparent);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.gloss b{display:block}
+/* memory */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
+.blk{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;border:2px solid transparent;border-radius:7px;margin-top:4px;font:inherit;font-size:11.5px;line-height:1.35;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--c) 20%,var(--panel));transition:background .2s}
+.blk b{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px}
+.blk.on{background:var(--c);color:var(--panel);border-color:var(--ink)}
+.blk.free{cursor:default;background:color-mix(in srgb,var(--muted) 8%,transparent);color:var(--muted)}
+.pick{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:5px 8px;border-radius:6px;cursor:pointer;align-items:baseline}
+.pick .mono{font-size:12.5px;overflow-wrap:anywhere}
+.pick .xs{color:var(--muted);text-align:right}
+.pick:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.pick[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.choices button{border:2px solid transparent;border-radius:8px;padding:8px 4px;font:600 12.5px "SF Mono",ui-monospace,Menlo,monospace;cursor:pointer;color:var(--ink);background:color-mix(in srgb,var(--c) 20%,var(--panel))}
+.choices button:disabled{cursor:default}
+.choices .right,.opt.right{border-color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 25%,var(--panel))!important}
+.choices .wrong,.opt.wrong{border-color:var(--clash)!important;background:color-mix(in srgb,var(--clash) 22%,var(--panel))!important}
+.bigcode{font:600 16px/1.5 "SF Mono",ui-monospace,Menlo,monospace;background:var(--code-bg);padding:10px 12px;border-radius:8px;overflow-wrap:anywhere}
+/* boot */
+.prog{display:flex;gap:3px;margin:0 0 16px}
+.prog button{flex:1;min-width:0;height:18px;padding:4px 0;border:0;background:none;cursor:pointer}
+.prog i{display:block;height:10px;border-radius:5px;background:color-mix(in srgb,var(--muted) 25%,transparent)}
+.prog .past i{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.prog .now i{background:var(--accent)}
+.prog .skip i{outline:1.5px dashed var(--clash);outline-offset:1px}
+.asm{padding:8px 0;margin:0}
+.asm div{padding:0 14px;min-width:max-content}
+.asm .hl{background:color-mix(in srgb,var(--yellow) 38%,transparent)}
+.regs{display:grid;grid-template-columns:auto auto 1fr;gap:2px 14px;font-size:13.5px;align-items:baseline}
+.mr{display:grid;grid-template-columns:auto 92px minmax(0,1fr);gap:9px;font-size:12px;padding:3px 7px;border-radius:5px;margin-bottom:3px;border:1.5px solid transparent;background:color-mix(in srgb,var(--c) 8%,transparent);align-items:baseline;transition:background .3s}
+.mr .mono{font-size:12px}
+.mr.on{background:color-mix(in srgb,var(--c) 40%,transparent);border-color:var(--ink)}
+.mr b{color:var(--ok)}.mr.bad b{color:var(--clash)}.mr.off b{color:var(--muted);font-weight:400}
+/* vectors */
+.board{width:120px;height:80px;border-radius:10px;background:#0d5933;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;flex:none}
+.led{width:22px;height:22px;border-radius:50%;background:#1f6b41}
+.led.on{background:#39e26b;box-shadow:0 0 14px #39e26b}
+.find{font-size:13.5px;padding-left:22px;position:relative;margin:6px 0}
+.find::before{content:attr(data-i);position:absolute;left:2px;font-weight:700;color:var(--c)}
+tr.sel td{background:color-mix(in srgb,var(--orange) 14%,transparent)}
+.vt td{padding:3px 8px!important;font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;white-space:nowrap}
+/* linker */
+.term{font-family:"SF Mono",ui-monospace,Menlo,monospace;background:#0f1410;color:#e6e6e6;border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
+.term .g{color:#7cf09a}.term .r{color:#ff8b8b}.term .d{color:#9aa39b}
+.obj{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer;font-size:12px;color:var(--muted);line-height:1.4}
+.obj b{display:block;color:var(--ink);font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12.5px}
+.obj input{margin-top:2px;flex:none}
+/* naming */
+.spot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:7px 0;border-bottom:1px solid var(--line);align-items:center}
+.spot>.mono{overflow-wrap:anywhere;font-size:13px}
+.spot .why{grid-column:1/-1;font-size:13px}
+/* flow */
+.layer{display:block;width:100%;text-align:left;border:2px solid transparent;border-radius:8px;padding:7px 9px;margin-bottom:4px;font:inherit;font-size:12px;line-height:1.35;color:var(--ink);cursor:pointer;background:color-mix(in srgb,var(--c) 13%,var(--panel))}
+.layer.act{background:color-mix(in srgb,var(--c) 36%,var(--panel));border-color:var(--ink)}
+.layer .f{display:block;margin-top:5px;overflow-wrap:anywhere}
+.layer .f .mono{display:block;font-weight:600;font-size:11.5px}
+.hop{display:grid;grid-template-columns:20px 9px 150px minmax(0,1fr);gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:12px;padding:4px 6px;border-radius:5px;cursor:pointer}
+.hop .dot{margin:0}
+.hop.past{background:color-mix(in srgb,var(--muted) 7%,transparent)}
+.hop.now{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+.hop:hover:not(.now){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.hop .mono{overflow-wrap:anywhere}
+.fn{font:600 16px/1.45 "SF Mono",ui-monospace,Menlo,monospace;margin:10px 0;overflow-wrap:anywhere}
+/* quiz */
+.opt{display:flex;gap:10px;width:100%;text-align:left;font:inherit;font-size:14px;color:var(--ink);border:2px solid transparent;border-radius:8px;padding:7px 10px;margin-bottom:6px;cursor:pointer;background:color-mix(in srgb,var(--muted) 9%,var(--panel))}
+.opt:disabled{cursor:default}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+@media (max-width:1250px){.g-map,.vec2,.boot2,.link2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){.grid2,.g-side{grid-template-columns:minmax(0,1fr)}body{grid-template-columns:minmax(0,1fr)}#nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:22px 18px 70px}}
+@media (max-width:640px){.stages{grid-template-columns:repeat(4,1fr);row-gap:10px}.stages button+button::before{display:none}.choices{grid-template-columns:1fr 1fr}.hop{grid-template-columns:20px 9px minmax(0,1fr)}.hop .lay{display:none}.spot{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<aside id="nav">
+  <div class="brand"><div class="logo">BOOT</div><div><b>Boot Lab</b><small>STM32H533 · reset to main()</small></div></div>
+  <div id="navlist"></div>
+  <div class="navfoot">Examples taken from STM32CubeH5 v1.5.0 · NUCLEO-H533RE. A simulator for learning: it never talks to your board.<br>Keys: <span class="mono">←</span> <span class="mono">→</span> change module, <span class="mono">space</span> steps in modules 3 and 7.</div>
+</aside>
+<main id="main"></main>
+
+<script>
+"use strict";
+/* ================= content =================
+   Addresses and sizes come from the Ux_Device_CDC_Counter Debug build (arm-none-eabi-nm / size). */
+const STAGES = [
+  {"id": 0, "icon": "pencil", "title": "Write C", "oneLiner": "You write functions and variables.", "explain": "You write ordinary C: functions (`main`, `SysTick_Handler`) and variables (`uint32_t counter;`). Right now these are just text. Nothing yet says *where* in the chip they will live.", "stFiles": ["Core/Src/main.c", "Core/Src/stm32h5xx_it.c", "Core/Src/stm32h5xx_hal_msp.c"], "code": "uint32_t blink_ms = 500;      // a variable with a starting value\nuint32_t counter;             // a variable with NO starting value\n\nint main(void) {\n    HAL_Init();\n    ...\n}\nvoid SysTick_Handler(void) { HAL_IncTick(); }"},
+  {"id": 1, "icon": "hammer", "title": "Compile", "oneLiner": "Each .c becomes a .o, sorted into sections.", "explain": "The compiler turns each `.c` file into an **object file** (`.o`) of machine code. It sorts everything into named buckets called **sections**:\n\n- code → `.text`\n- constants → `.rodata`\n- variables with a non-zero start value → `.data`\n- variables that start at zero → `.bss`\n\nEach `.o` also has a **symbol table**: a list of the names it *defines* (e.g. `main`) and names it *needs* but doesn't have (e.g. `HAL_Init`). Addresses are still unknown at this stage.", "stFiles": ["Debug/Core/Src/main.o", "Debug/Core/Src/stm32h5xx_it.o", "… one .o per .c/.s"], "code": "$ arm-none-eabi-nm main.o\n00000000 T main            <- T: I define this (code)\n00000000 D blink_ms        <- D: I define this (.data)\n00000004 C counter         <- common/bss\n         U HAL_Init        <- U: I need this, someone else has it"},
+  {"id": 2, "icon": "link", "title": "Link", "oneLiner": "The linker joins all .o files and assigns real addresses.", "explain": "The **linker** (`ld`) does two jobs:\n\n1. **Resolves names.** Every `U HAL_Init` is matched to the one `.o` that defines `HAL_Init`. This matching is done **by name**, and **weak** default functions get replaced by **strong** ones you write (Module 5).\n2. **Places sections.** The **linker script** (`STM32H533RETX_FLASH.ld`) says flash starts at `0x08000000` and RAM at `0x20000000`, and which section goes where (Module 2).\n\nThe output is one `.elf` file with every function and variable at a fixed address.", "stFiles": ["STM32CubeIDE/STM32H533RETX_FLASH.ld", "Debug/Ux_Device_CDC_Counter.elf", "Debug/*.map"], "code": "MEMORY {\n  RAM   (xrw) : ORIGIN = 0x20000000, LENGTH = 272K\n  FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 512K\n}\n.isr_vector : { KEEP(*(.isr_vector)) } >FLASH   /* first! */\n.text       : { *(.text*) }            >FLASH\n.data       : { *(.data*) }            >RAM AT> FLASH\n.bss        : { *(.bss*)  }            >RAM"},
+  {"id": 3, "icon": "arrow.down.doc", "title": "Flash", "oneLiner": "The debugger writes the image into on-chip flash.", "explain": "ST-LINK writes the **flash parts** of the ELF into the chip: the vector table, code, constants, and the *starting values* of `.data`.\n\nRAM is **not** programmed. It is volatile: at power-on it holds random leftovers. So something has to fill RAM before your C code runs. That something is `Reset_Handler`.", "stFiles": ["Ux_Device_CDC_Counter Debug.launch (STM32CubeIDE)"], "code": "Flash after programming (your USB build):\n0x08000000  .isr_vector   596 B   (149 entries x 4 bytes)\n0x08000254  .text       64416 B   (all code)\n0x0800FDF4  .rodata       376 B   (constants)\n0x0800FF7C  .data values  116 B   (copied to RAM at boot)"},
+  {"id": 4, "icon": "power", "title": "Reset", "oneLiner": "Hardware reads 2 words from the vector table.", "explain": "At power-on or reset, the Cortex-M33 runs **no code** at first. The hardware itself:\n\n1. reads the word at `0x08000000` and puts it in **SP** (stack pointer) → `_estack = 0x20044000`\n2. reads the word at `0x08000004` and puts it in **PC** (program counter) → address of `Reset_Handler`\n\nFrom here on it is executing instructions. Try it step by step in **Module 3**.", "stFiles": ["startup_stm32h533retx.s (g_pfnVectors)"], "code": "g_pfnVectors:\n    .word  _estack         @ word 0 -> SP\n    .word  Reset_Handler   @ word 1 -> PC\n    .word  NMI_Handler\n    ..."},
+  {"id": 5, "icon": "gearshape.2", "title": "Reset_Handler", "oneLiner": "Prepares RAM so the C language rules hold.", "explain": "`Reset_Handler` is a short assembly routine written by ST. It:\n\n1. sets SP\n2. calls `SystemInit()`: FPU on, clocks back to HSI 64 MHz, VTOR = vector table address\n3. **copies `.data`** starting values from flash into RAM\n4. **zeroes `.bss`**\n5. calls C++ constructors (`__libc_init_array`)\n6. calls **`main()`**\n\nBefore steps 3 and 4 finish, global variables hold garbage.", "stFiles": ["startup_stm32h533retx.s (Reset_Handler)", "Core/Src/system_stm32h5xx.c (SystemInit)"], "code": null},
+  {"id": 6, "icon": "play.circle", "title": "main()", "oneLiner": "Your code runs: HAL_Init, clocks, GPIO, loop.", "explain": "Now C is fully alive. In a blinky:\n\n- `HAL_Init()` starts **SysTick** (1 ms interrupt)\n- `HAL_GPIO_Init()` makes PA5 an output\n- the loop calls `HAL_GPIO_TogglePin()` and `HAL_Delay()`\n\nIn the USB example, `main()` calls `tx_kernel_enter()` and ThreadX takes over (Module 7).", "stFiles": ["Core/Src/main.c"], "code": "while (1) {\n    HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);\n    HAL_Delay(500);\n}"},
+  {"id": 7, "icon": "bolt", "title": "Interrupts", "oneLiner": "Hardware jumps to handlers through the vector table.", "explain": "Every 1 ms SysTick fires. The hardware looks up **entry 15** of the vector table and jumps to whatever address is there.\n\n- If you wrote `void SysTick_Handler(void)`, the linker put your function's address there.\n- If you didn't, or misspelled it, the entry points to **`Default_Handler`**, an infinite loop, and the program appears frozen.\n\nTry this in **Module 4**.", "stFiles": ["Core/Src/stm32h5xx_it.c", "startup_stm32h533retx.s (weak aliases)"], "code": "void SysTick_Handler(void)     // exact name required\n{\n    HAL_IncTick();             // uwTick++\n}"}
+];
+
+const GLOSSARY = [
+  {"term": "Flash", "def": "Non-volatile memory (keeps data without power). Holds code, constants, and starting values. Starts at 0x08000000 on STM32H5."},
+  {"term": "RAM (SRAM)", "def": "Fast read/write memory that loses everything without power. Holds variables, stack, heap. Starts at 0x20000000."},
+  {"term": "Section", "def": "A named bucket the compiler puts things in: .text, .rodata, .data, .bss, .isr_vector …"},
+  {"term": ".text", "def": "Machine code (functions). Lives in flash."},
+  {"term": ".rodata", "def": "Read-only data: `const` tables, string literals. Lives in flash."},
+  {"term": ".data", "def": "Global/static variables with a NON-zero starting value. Lives in RAM, but its starting values are stored in flash and copied at boot."},
+  {"term": ".bss", "def": "Global/static variables that start at zero (or have no initializer). Lives in RAM; Reset_Handler fills it with zeros. Takes no space in flash. Name comes from an old assembler directive, 'Block Started by Symbol'."},
+  {"term": "Stack", "def": "RAM area for local variables and return addresses. Grows downward from _estack (top of RAM)."},
+  {"term": "Heap", "def": "RAM area that malloc() hands out. Rarely used in small firmware."},
+  {"term": "Symbol", "def": "A name the linker knows: a function or global variable, with an address."},
+  {"term": "Strong symbol", "def": "A normal definition. If two strong definitions share a name → 'multiple definition' link error."},
+  {"term": "Weak symbol", "def": "A default definition that is silently replaced if a strong one with the same name exists. ST uses __weak (= __attribute__((weak)))."},
+  {"term": "Linker script (.ld)", "def": "Tells the linker where flash and RAM are, and which section goes where. Also defines symbols like _estack, _sdata, _ebss."},
+  {"term": "ELF / .map", "def": ".elf = final linked program with addresses. .map = text report of where everything ended up."},
+  {"term": "Vector table", "def": "Array of addresses at the start of flash: word 0 = initial SP, word 1 = Reset_Handler, then one address per exception/interrupt."},
+  {"term": "Exception / Interrupt", "def": "An event that makes the CPU pause, jump to a handler, then return. Core events (SysTick, HardFault) are ARM's; peripheral IRQs (USB, UART) are ST's."},
+  {"term": "Handler / ISR", "def": "The function that runs for an interrupt (Interrupt Service Routine)."},
+  {"term": "IRQn", "def": "Peripheral interrupt number, from stm32h533xx.h. USB_DRD_FS_IRQn = 74 → vector table entry 74+16 = 90."},
+  {"term": "NVIC", "def": "Nested Vectored Interrupt Controller: the Cortex-M block that enables, prioritizes and dispatches interrupts."},
+  {"term": "SP / PC", "def": "Stack Pointer (top of stack) and Program Counter (address of the instruction being executed)."},
+  {"term": "VTOR", "def": "Vector Table Offset Register: tells the CPU where the vector table is. SystemInit sets it to 0x08000000."},
+  {"term": "CMSIS", "def": "ARM's standard layer: core_cm33.h, the SystemInit/SystemCoreClock names, and the core handler names (SysTick_Handler …)."},
+  {"term": "HAL", "def": "ST's Hardware Abstraction Layer: HAL_GPIO_Init, HAL_PCD_EP_Transmit … in Drivers/STM32H5xx_HAL_Driver."},
+  {"term": "LL", "def": "ST's Low-Layer drivers: thin register helpers (stm32h5xx_ll_usb.c). The HAL is built on top of them."},
+  {"term": "MSP", "def": "'MCU Support Package' callbacks such as HAL_UART_MspInit: the board-specific part (pins, clocks, NVIC) of a peripheral init. Not to be confused with the Main Stack Pointer, also called MSP."},
+  {"term": "Callback", "def": "A weak HAL function the HAL calls when something happens (e.g. HAL_TIM_PeriodElapsedCallback). You override it by defining the same name."},
+  {"term": "BSP", "def": "Board Support Package: board-level helpers such as LED2_PIN / BSP_LED_Toggle for the Nucleo board."},
+  {"term": "Middleware", "def": "Libraries above the HAL: ThreadX (RTOS), USBX (USB stack), FileX …"}
+];
+
+const SEC_INFO = {
+  "isr": {"sec": "isr", "addr": "0x08000000", "size": "596 B (149 × 4-byte addresses)", "symbols": "g_pfnVectors", "what": "The vector table: initial stack pointer, then the address of every exception/interrupt handler.", "atBoot": "Written into flash by the programmer. The hardware reads it directly at reset and on every interrupt.", "stExample": "Defined in `startup_stm32h533retx.s`. The linker script puts it first: `KEEP(*(.isr_vector)) >FLASH`."},
+  "text": {"sec": "text", "addr": "0x08000254", "size": "64,416 B", "symbols": "_etext (end)", "what": "All machine code: your functions, HAL, ThreadX, USBX, libc.", "atBoot": "Programmed into flash. The CPU executes straight from flash (through the ICACHE).", "stExample": "`main`, `HAL_PCD_IRQHandler`, `ux_device_class_cdc_acm_write` … all end up here."},
+  "rodata": {"sec": "rodata", "addr": "0x0800FDF4", "size": "376 B", "symbols": "—", "what": "Read-only data: `const` tables and string literals.", "atBoot": "Programmed into flash, read in place. Writing to it at run time is an error.", "stExample": "`const uint8_t AHBPrescTable[16]` in `system_stm32h5xx.c` (at 0x0800FF54 in your build)."},
+  "dataInit": {"sec": "dataInit", "addr": "0x0800FF7C", "size": "116 B", "symbols": "_sidata  (\"start of initial data\" = LOADADDR(.data))", "what": "The *starting values* of all `.data` variables, packed in flash.", "atBoot": "Programmed into flash. `Reset_Handler` copies these bytes into RAM at `_sdata`.", "stExample": "Contains `64000000` (start value of `SystemCoreClock`), `1` (`uwTickFreq`) …"},
+  "data": {"sec": "data", "addr": "0x20000000", "size": "116 B", "symbols": "_sdata … _edata", "what": "Global/static variables with a **non-zero** starting value. They need RAM (they change) but also need their first value from somewhere.", "atBoot": "Random at power-on → **copied** from `_sidata` (flash) by `Reset_Handler`.", "stExample": "`uint32_t SystemCoreClock = 64000000U;` at 0x2000001C; `uwTickPrio`, `uwTickFreq` in `stm32h5xx_hal.c`."},
+  "bss": {"sec": "bss", "addr": "0x20000074", "size": "13,984 B", "symbols": "_sbss … _ebss", "what": "Global/static variables that start at **zero** (or have no initializer). C guarantees they read as 0 at startup.", "atBoot": "Random at power-on → **filled with 0** by `Reset_Handler`. Takes **no flash space**: only the start and end addresses are stored.", "stExample": "`PCD_HandleTypeDef hpcd_USB_DRD_FS;`, `UART_HandleTypeDef huart2;`, `uwTick`, and the ThreadX/USBX byte pools (1 KB + 8 KB): that's most of the 13,984 bytes."},
+  "heap": {"sec": "heap", "addr": "0x20003714 (= _ebss)", "size": "0x200 = 512 B reserved", "symbols": "end / _end, _Min_Heap_Size", "what": "Memory that `malloc()` hands out at run time.", "atBoot": "Not initialized. `_sbrk()` in `sysmem.c` hands it out to malloc.", "stExample": "ST examples barely use it. ThreadX/USBX use their own static byte pools (in .bss) instead."},
+  "stack": {"sec": "stack", "addr": "top = 0x20044000 (_estack), grows ↓", "size": "0x400 = 1 KB reserved minimum", "symbols": "_estack, _Min_Stack_Size", "what": "Local variables, function arguments, return addresses, and registers saved during interrupts.", "atBoot": "Not initialized. SP starts at `_estack` (top of RAM) and moves **down** as functions are called.", "stExample": "With ThreadX, each thread gets its **own** stack carved from a byte pool (e.g. 1024 B for the CDC write thread)."}
+};
+
+const DECLS = [
+  {"code": "uint32_t blink_ms = 500;", "context": "global", "answer": "data", "alsoFlash": true, "why": "Global with a **non-zero** starting value → `.data`. The value 500 is stored in flash and copied to RAM at boot.", "stNote": null},
+  {"code": "uint32_t counter;", "context": "global", "answer": "bss", "alsoFlash": false, "why": "Global with **no initializer**. C says it starts at 0, so it goes in `.bss` and Reset_Handler zeroes it.", "stNote": null},
+  {"code": "static uint32_t errors = 0;", "context": "global", "answer": "bss", "alsoFlash": false, "why": "Initialized to **zero**, so there's nothing worth storing in flash. The compiler puts it in `.bss`.", "stNote": null},
+  {"code": "const char prefix[] = \"count: \";", "context": "global", "answer": "rodata", "alsoFlash": false, "why": "`const` and never written → `.rodata`, read directly from flash. Uses no RAM.", "stNote": "Your `Counter_FormatLine()` has `static const char prefix[]`, which also goes in .rodata."},
+  {"code": "void blink(void) { … }", "context": "function", "answer": "text", "alsoFlash": false, "why": "Functions are machine code → `.text`.", "stNote": null},
+  {"code": "int x = 3;", "context": "inside a function", "answer": "stack", "alsoFlash": false, "why": "A normal **local** variable exists only while the function runs → on the **stack**. The `= 3` is just an instruction executed each call.", "stNote": null},
+  {"code": "static int calls = 0;", "context": "inside a function", "answer": "bss", "alsoFlash": false, "why": "`static` local = keeps its value between calls, so it's really a global with a hidden name. Starts at 0 → `.bss`.", "stNote": null},
+  {"code": "static int seed = 42;", "context": "inside a function", "answer": "data", "alsoFlash": true, "why": "`static` local with a non-zero start value → `.data` (42 stored in flash, copied at boot).", "stNote": null},
+  {"code": "uint8_t *p = malloc(64);", "context": "inside a function", "answer": "heap", "alsoFlash": false, "why": "The 64 bytes come from the **heap**. (The pointer `p` itself is a local on the stack.)", "stNote": null},
+  {"code": "UART_HandleTypeDef huart2;", "context": "global (main.c)", "answer": "bss", "alsoFlash": false, "why": "No initializer → `.bss` → all fields start at 0.", "stNote": "This matters: `HAL_UART_Init()` checks `if (huart->gState == HAL_UART_STATE_RESET)` (RESET = 0) before calling `HAL_UART_MspInit()`. **The HAL relies on .bss being zeroed.**"},
+  {"code": "PCD_HandleTypeDef hpcd_USB_DRD_FS;", "context": "global (main.c)", "answer": "bss", "alsoFlash": false, "why": "No initializer → `.bss`. In your build it's at 0x20002604.", "stNote": "`HAL_PCD_Init()` likewise checks `hpcd->State == HAL_PCD_STATE_RESET` to decide whether to call `HAL_PCD_MspInit()`."},
+  {"code": "uint32_t SystemCoreClock = 64000000U;", "context": "global (system_stm32h5xx.c)", "answer": "data", "alsoFlash": true, "why": "Non-zero start value → `.data`. At 0x2000001C in your build; its start value sits in flash after `_sidata`.", "stNote": "`HAL_InitTick()` divides `SystemCoreClock` to program SysTick. If .data weren't copied, the tick rate would be garbage."},
+  {"code": "static UCHAR tx_byte_pool_buffer[1024];", "context": "global (app_azure_rtos.c)", "answer": "bss", "alsoFlash": false, "why": "A big zero-start array → `.bss`. It costs RAM but **no flash**.", "stNote": "ThreadX and USBX get all their memory from static pools like this (1 KB + 8 KB in your USB example)."},
+  {"code": "uint32_t g_pfnVectors[] (startup .s)", "context": "assembly, .section .isr_vector", "answer": "isr", "alsoFlash": false, "why": "The startup file explicitly says `.section .isr_vector`, and the linker script puts that section first in flash.", "stNote": null},
+  {"code": "const uint8_t AHBPrescTable[16] = {…};", "context": "global (system_stm32h5xx.c)", "answer": "rodata", "alsoFlash": false, "why": "A constant lookup table → `.rodata`, read in place from flash.", "stNote": null}
+];
+
+const RAM_VARS = [
+  {"name": "SystemCoreClock", "addr": 536870940, "initValue": 64000000, "isData": true, "example": false, "ifWrong": "`HAL_InitTick()` programs SysTick from `SystemCoreClock`, so the 1 ms tick runs at the wrong speed and `HAL_Delay(500)` is not 500 ms."},
+  {"name": "uwTickPrio", "addr": 536870944, "initValue": 16, "isData": true, "example": false, "ifWrong": "The HAL uses it when re-initialising the tick after clock changes. SysTick gets a wrong (or invalid) priority."},
+  {"name": "uwTickFreq", "addr": 536870948, "initValue": 1, "isData": true, "example": false, "ifWrong": "`HAL_InitTick()` returns `HAL_ERROR` if it is 0, and `HAL_Delay()` adds it to every delay. Timing breaks."},
+  {"name": "blink_ms", "addr": 536870952, "initValue": 500, "isData": true, "example": true, "ifWrong": "Your LED blinks at some random rate, or effectively never."},
+  {"name": "uwTick", "addr": 536883400, "initValue": 0, "isData": false, "example": false, "ifWrong": "The ms counter starts at a random number. Usually harmless because HAL_Delay uses wrap-safe subtraction."},
+  {"name": "huart2.gState", "addr": 536880376, "initValue": 0, "isData": false, "example": false, "ifWrong": "`HAL_UART_Init()` only calls `HAL_UART_MspInit()` if `gState == RESET (0)`. With garbage, the USART2 clock and PA2/PA3 pins are **never set up** and the UART stays silent."},
+  {"name": "hpcd_USB_DRD_FS.State", "addr": 536880644, "initValue": 0, "isData": false, "example": false, "ifWrong": "`HAL_PCD_Init()` skips `HAL_PCD_MspInit()`, so the USB clock and the USB IRQ are never enabled and the device **never enumerates**."},
+  {"name": "counter", "addr": 536871040, "initValue": 0, "isData": false, "example": true, "ifWrong": "Your count starts at a random number instead of 0."}
+];
+
+const ASM = "Reset_Handler:\n  ldr   r0, =_estack\n  mov   sp, r0          /* set stack pointer */\n  bl    SystemInit\n  ldr   r0, =_sdata\n  ldr   r1, =_edata\n  ldr   r2, =_sidata\n  movs  r3, #0\n  b     LoopCopyDataInit\nCopyDataInit:\n  ldr   r4, [r2, r3]\n  str   r4, [r0, r3]\n  adds  r3, r3, #4\nLoopCopyDataInit:\n  adds  r4, r0, r3\n  cmp   r4, r1\n  bcc   CopyDataInit\n  ldr   r2, =_sbss\n  ldr   r4, =_ebss\n  movs  r3, #0\n  b     LoopFillZerobss\nFillZerobss:\n  str   r3, [r2]\n  adds  r2, r2, #4\nLoopFillZerobss:\n  cmp   r2, r4\n  bcc   FillZerobss\n  bl    __libc_init_array\n  bl    main\nLoopForever:\n  b     LoopForever";
+
+const VECTORS = ["_estack", "Reset_Handler", "NMI_Handler", "HardFault_Handler", "MemManage_Handler", "BusFault_Handler", "UsageFault_Handler", "SecureFault_Handler", "0", "0", "0", "SVC_Handler", "DebugMon_Handler", "0", "PendSV_Handler", "SysTick_Handler", "WWDG_IRQHandler", "PVD_AVD_IRQHandler", "RTC_IRQHandler", "RTC_S_IRQHandler", "TAMP_IRQHandler", "RAMCFG_IRQHandler", "FLASH_IRQHandler", "FLASH_S_IRQHandler", "GTZC_IRQHandler", "RCC_IRQHandler", "RCC_S_IRQHandler", "EXTI0_IRQHandler", "EXTI1_IRQHandler", "EXTI2_IRQHandler", "EXTI3_IRQHandler", "EXTI4_IRQHandler", "EXTI5_IRQHandler", "EXTI6_IRQHandler", "EXTI7_IRQHandler", "EXTI8_IRQHandler", "EXTI9_IRQHandler", "EXTI10_IRQHandler", "EXTI11_IRQHandler", "EXTI12_IRQHandler", "EXTI13_IRQHandler", "EXTI14_IRQHandler", "EXTI15_IRQHandler", "GPDMA1_Channel0_IRQHandler", "GPDMA1_Channel1_IRQHandler", "GPDMA1_Channel2_IRQHandler", "GPDMA1_Channel3_IRQHandler", "GPDMA1_Channel4_IRQHandler", "GPDMA1_Channel5_IRQHandler", "GPDMA1_Channel6_IRQHandler", "GPDMA1_Channel7_IRQHandler", "IWDG_IRQHandler", "SAES_IRQHandler", "ADC1_IRQHandler", "DAC1_IRQHandler", "FDCAN1_IT0_IRQHandler", "FDCAN1_IT1_IRQHandler", "TIM1_BRK_IRQHandler", "TIM1_UP_IRQHandler", "TIM1_TRG_COM_IRQHandler", "TIM1_CC_IRQHandler", "TIM2_IRQHandler", "TIM3_IRQHandler", "TIM4_IRQHandler", "TIM5_IRQHandler", "TIM6_IRQHandler", "TIM7_IRQHandler", "I2C1_EV_IRQHandler", "I2C1_ER_IRQHandler", "I2C2_EV_IRQHandler", "I2C2_ER_IRQHandler", "SPI1_IRQHandler", "SPI2_IRQHandler", "SPI3_IRQHandler", "USART1_IRQHandler", "USART2_IRQHandler", "USART3_IRQHandler", "UART4_IRQHandler", "UART5_IRQHandler", "LPUART1_IRQHandler", "LPTIM1_IRQHandler", "TIM8_BRK_IRQHandler", "TIM8_UP_IRQHandler", "TIM8_TRG_COM_IRQHandler", "TIM8_CC_IRQHandler", "ADC2_IRQHandler", "LPTIM2_IRQHandler", "TIM15_IRQHandler", "0", "0", "USB_DRD_FS_IRQHandler", "CRS_IRQHandler", "UCPD1_IRQHandler", "FMC_IRQHandler", "OCTOSPI1_IRQHandler", "SDMMC1_IRQHandler", "I2C3_EV_IRQHandler", "I2C3_ER_IRQHandler", "SPI4_IRQHandler", "0", "0", "USART6_IRQHandler", "0", "0", "0", "0", "GPDMA2_Channel0_IRQHandler", "GPDMA2_Channel1_IRQHandler", "GPDMA2_Channel2_IRQHandler", "GPDMA2_Channel3_IRQHandler", "GPDMA2_Channel4_IRQHandler", "GPDMA2_Channel5_IRQHandler", "GPDMA2_Channel6_IRQHandler", "GPDMA2_Channel7_IRQHandler", "0", "0", "0", "0", "0", "FPU_IRQHandler", "ICACHE_IRQHandler", "DCACHE1_IRQHandler", "0", "0", "DCMI_PSSI_IRQHandler", "FDCAN2_IT0_IRQHandler", "FDCAN2_IT1_IRQHandler", "0", "0", "DTS_IRQHandler", "RNG_IRQHandler", "OTFDEC1_IRQHandler", "AES_IRQHandler", "HASH_IRQHandler", "PKA_IRQHandler", "CEC_IRQHandler", "TIM12_IRQHandler", "0", "0", "I3C1_EV_IRQHandler", "I3C1_ER_IRQHandler", "0", "0", "0", "0", "0", "0", "I3C2_EV_IRQHandler", "I3C2_ER_IRQHandler"];
+
+const FAMILY_HINTS = {
+  "EXTI15_10_IRQHandler": "That's the **STM32F4/F1/L4** shared vector for EXTI lines 10–15. The H5 has **one vector per line**, so for the user button on PC13 (line 13) use `EXTI13_IRQHandler`.",
+  "EXTI9_5_IRQHandler": "F4/F1/L4 shared vector for lines 5–9. On the H5 use the line's own vector: `EXTI5_IRQHandler` … `EXTI9_IRQHandler`.",
+  "EXTI4_15_IRQHandler": "STM32F0/G0 shared vector. On the H5, each line 4–15 has its own `EXTIn_IRQHandler`.",
+  "USB_IRQHandler": "Name used on some other STM32 families. On the H533 it's `USB_DRD_FS_IRQHandler`.",
+  "OTG_FS_IRQHandler": "That's the USB OTG core on F4/F7/H7. The H533 has a USB_DRD core: `USB_DRD_FS_IRQHandler`.",
+  "SysTick_IRQHandler": "Core exceptions end in `_Handler`, so it's `SysTick_Handler`. Only peripheral interrupts use `_IRQHandler`.",
+  "TIM6_DAC_IRQHandler": "F4-style shared TIM6/DAC vector. On the H5 they're separate: `TIM6_IRQHandler` and `DAC1_IRQHandler`."
+};
+
+const IT_PRESETS = [
+  ["Blinky ✅", "/* stm32h5xx_it.c — blinky */\n#include \"main.h\"\n\nvoid HardFault_Handler(void)\n{\n  while (1) { }\n}\n\nvoid SysTick_Handler(void)\n{\n  HAL_IncTick();          /* uwTick++  -> HAL_Delay works */\n}"],
+  ["Typo: SysTick_handler ❌", "/* stm32h5xx_it.c — one lowercase letter wrong */\n#include \"main.h\"\n\nvoid HardFault_Handler(void)\n{\n  while (1) { }\n}\n\nvoid SysTick_handler(void)   /* <- lowercase h */\n{\n  HAL_IncTick();\n}"],
+  ["Wrong suffix: SysTick_IRQHandler ❌", "/* stm32h5xx_it.c — core exceptions end in _Handler,\n   peripheral interrupts end in _IRQHandler */\n#include \"main.h\"\n\nvoid SysTick_IRQHandler(void)\n{\n  HAL_IncTick();\n}"],
+  ["Other family's name ❌", "/* Copied from an STM32F4 project: EXTI lines 10..15 share\n   one vector there. The H5 has one vector per EXTI line. */\n#include \"main.h\"\n\nvoid SysTick_Handler(void) { HAL_IncTick(); }\n\nvoid EXTI15_10_IRQHandler(void)\n{\n  HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_13);   /* user button */\n}"],
+  ["USB CDC Counter (real)", "/* Ux_Device_CDC_Counter/Core/Src/stm32h5xx_it.c (abridged)\n   NOTE: no SysTick_Handler / PendSV_Handler here.\n   ThreadX defines them (turn the ThreadX switch on). */\n#include \"main.h\"\n\nvoid NMI_Handler(void)        { while (1) { } }\nvoid HardFault_Handler(void)  { while (1) { } }\nvoid MemManage_Handler(void)  { while (1) { } }\nvoid BusFault_Handler(void)   { while (1) { } }\nvoid UsageFault_Handler(void) { while (1) { } }\nvoid DebugMon_Handler(void)   { }\n\nvoid GPDMA1_Channel0_IRQHandler(void) { HAL_DMA_IRQHandler(&handle_GPDMA1_Channel0); }\nvoid TIM6_IRQHandler(void)            { HAL_TIM_IRQHandler(&htim6); }\nvoid USART2_IRQHandler(void)          { HAL_UART_IRQHandler(&huart2); }\nvoid USB_DRD_FS_IRQHandler(void)      { HAL_PCD_IRQHandler(&hpcd_USB_DRD_FS); }"],
+  ["Empty file", "/* stm32h5xx_it.c — nothing defined */\n"]
+];
+
+const OBJS = [
+  {"id": "startup_stm32h533retx.o", "layer": "Boot", "note": "Vector table + Reset_Handler. Every handler name is a weak alias for Default_Handler.", "strong": ["Default_Handler", "g_pfnVectors"], "weak": ["Reset_Handler", "NMI_Handler", "HardFault_Handler", "SVC_Handler", "PendSV_Handler", "SysTick_Handler", "TIM6_IRQHandler", "USART2_IRQHandler", "USB_DRD_FS_IRQHandler"], "needs": ["SystemInit", "main", "__libc_init_array"]},
+  {"id": "system_stm32h5xx.o", "layer": "Boot", "note": "CMSIS SystemInit() and SystemCoreClock.", "strong": ["SystemInit", "SystemCoreClock"], "weak": [], "needs": []},
+  {"id": "libc.a (newlib)", "layer": "Boot", "note": "C library from the toolchain.", "strong": ["__libc_init_array", "memcpy", "memset"], "weak": [], "needs": []},
+  {"id": "main.o  (blinky)", "layer": "App", "note": "HAL_Init, GPIO init, toggle loop.", "strong": ["main"], "weak": [], "needs": ["HAL_Init", "HAL_GPIO_Init", "HAL_GPIO_TogglePin", "HAL_Delay"]},
+  {"id": "stm32h5xx_it.o  (blinky)", "layer": "App", "note": "Defines SysTick_Handler → HAL_IncTick().", "strong": ["SysTick_Handler", "HardFault_Handler"], "weak": [], "needs": ["HAL_IncTick"]},
+  {"id": "main.o  (USB CDC)", "layer": "App", "note": "Clock config, MX_USB_PCD_Init, tx_kernel_enter. Also overrides the TIM callback for the HAL tick.", "strong": ["main", "MX_USB_PCD_Init", "HAL_TIM_PeriodElapsedCallback", "hpcd_USB_DRD_FS", "huart2"], "weak": [], "needs": ["HAL_Init", "HAL_PCD_Init", "HAL_IncTick", "tx_kernel_enter"]},
+  {"id": "stm32h5xx_it.o  (USB CDC)", "layer": "App", "note": "Peripheral IRQ handlers forwarding into the HAL. No SysTick/PendSV: ThreadX owns those.", "strong": ["NMI_Handler", "HardFault_Handler", "TIM6_IRQHandler", "USART2_IRQHandler", "USB_DRD_FS_IRQHandler"], "weak": [], "needs": ["HAL_PCD_IRQHandler", "HAL_TIM_IRQHandler", "HAL_UART_IRQHandler"]},
+  {"id": "stm32h5xx_hal_msp.o  (USB CDC)", "layer": "App", "note": "Board-specific init: clocks, pins, NVIC for each peripheral.", "strong": ["HAL_MspInit", "HAL_PCD_MspInit", "HAL_UART_MspInit"], "weak": [], "needs": []},
+  {"id": "stm32h5xx_hal_timebase_tim.o", "layer": "App", "note": "Moves the HAL 1 ms tick to TIM6 (because ThreadX uses SysTick).", "strong": ["HAL_InitTick", "HAL_SuspendTick", "HAL_ResumeTick", "htim6"], "weak": [], "needs": ["HAL_TIM_Base_Init"]},
+  {"id": "app_azure_rtos.o", "layer": "RTOS glue", "note": "tx_application_define(): byte pools, MX_USBX_Device_Init().", "strong": ["tx_application_define"], "weak": [], "needs": ["tx_byte_pool_create"]},
+  {"id": "tx_initialize_low_level.o", "layer": "RTOS glue", "note": "ThreadX low-level init; defines SysTick_Handler for the RTOS tick.", "strong": ["_tx_initialize_low_level", "SysTick_Handler"], "weak": [], "needs": ["_tx_timer_interrupt"]},
+  {"id": "ThreadX kernel + M33 port (tx_*.o)", "layer": "Middleware", "note": "Scheduler. PendSV_Handler does the context switch.", "strong": ["tx_kernel_enter", "tx_byte_pool_create", "_tx_timer_interrupt", "PendSV_Handler"], "weak": [], "needs": ["tx_application_define", "_tx_initialize_low_level"]},
+  {"id": "ux_dcd_stm32_callback.o (USBX)", "layer": "Middleware", "note": "USBX's STM32 controller driver: implements the HAL's PCD callbacks to receive USB events.", "strong": ["HAL_PCD_SetupStageCallback", "HAL_PCD_DataInStageCallback", "HAL_PCD_DataOutStageCallback", "HAL_PCD_ResetCallback"], "weak": [], "needs": []},
+  {"id": "stm32h5xx_hal.o", "layer": "HAL", "note": "HAL core. Tick functions are weak so you can replace them.", "strong": ["HAL_Init", "uwTick"], "weak": ["HAL_MspInit", "HAL_InitTick", "HAL_IncTick", "HAL_GetTick", "HAL_Delay", "HAL_SuspendTick", "HAL_ResumeTick"], "needs": []},
+  {"id": "stm32h5xx_hal_gpio.o", "layer": "HAL", "note": "GPIO driver.", "strong": ["HAL_GPIO_Init", "HAL_GPIO_TogglePin", "HAL_GPIO_EXTI_IRQHandler"], "weak": ["HAL_GPIO_EXTI_Rising_Callback", "HAL_GPIO_EXTI_Falling_Callback"], "needs": []},
+  {"id": "stm32h5xx_hal_pcd.o", "layer": "HAL", "note": "USB device driver. Calls weak callbacks when USB events happen.", "strong": ["HAL_PCD_Init", "HAL_PCD_IRQHandler", "HAL_PCD_EP_Transmit"], "weak": ["HAL_PCD_MspInit", "HAL_PCD_SetupStageCallback", "HAL_PCD_DataInStageCallback", "HAL_PCD_DataOutStageCallback", "HAL_PCD_ResetCallback"], "needs": []},
+  {"id": "stm32h5xx_hal_tim.o", "layer": "HAL", "note": "Timer driver.", "strong": ["HAL_TIM_IRQHandler", "HAL_TIM_Base_Init"], "weak": ["HAL_TIM_PeriodElapsedCallback", "HAL_TIM_Base_MspInit"], "needs": []},
+  {"id": "stm32h5xx_hal_uart.o", "layer": "HAL", "note": "UART driver.", "strong": ["HAL_UART_IRQHandler", "HAL_UART_Init"], "weak": ["HAL_UART_MspInit", "HAL_UART_RxCpltCallback"], "needs": []}
+];
+
+const SILENT = {
+  "SysTick_Handler": "SysTick → Default_Handler. The CPU freezes 1 ms after HAL_Init().",
+  "HAL_PCD_DataInStageCallback": "HAL's empty default runs. USBX never learns that a packet was sent, so `ux_device_class_cdc_acm_write()` blocks forever.",
+  "HAL_PCD_SetupStageCallback": "Setup packets are ignored, so the host can't enumerate the device.",
+  "HAL_PCD_MspInit": "The empty default runs. The USB clock and USB_DRD_FS_IRQn are never enabled.",
+  "HAL_UART_MspInit": "The empty default runs. USART2 pins and clock are never configured.",
+  "HAL_TIM_PeriodElapsedCallback": "The empty default runs. With the TIM6 timebase, HAL_IncTick is never called, so HAL_Delay hangs.",
+  "USB_DRD_FS_IRQHandler": "The USB interrupt goes to Default_Handler. The first USB event freezes the CPU.",
+  "TIM6_IRQHandler": "TIM6 interrupt → Default_Handler. With the TIM6 HAL timebase, the CPU freezes on the first tick."
+};
+
+const LINK_PRESETS = [
+  ["Blinky", ["startup_stm32h533retx.o", "system_stm32h5xx.o", "libc.a (newlib)", "main.o  (blinky)", "stm32h5xx_it.o  (blinky)", "stm32h5xx_hal.o", "stm32h5xx_hal_gpio.o"], "The minimal HAL blinky. Only SysTick_Handler is overridden; everything else stays a weak default."],
+  ["USB CDC Counter", ["startup_stm32h533retx.o", "system_stm32h5xx.o", "libc.a (newlib)", "main.o  (USB CDC)", "stm32h5xx_it.o  (USB CDC)", "stm32h5xx_hal_msp.o  (USB CDC)", "stm32h5xx_hal_timebase_tim.o", "app_azure_rtos.o", "tx_initialize_low_level.o", "ThreadX kernel + M33 port (tx_*.o)", "ux_dcd_stm32_callback.o (USBX)", "stm32h5xx_hal.o", "stm32h5xx_hal_pcd.o", "stm32h5xx_hal_tim.o", "stm32h5xx_hal_uart.o"], "Your real project, simplified. Look at how many weak defaults get replaced."],
+  ["💥 Blinky it.c + ThreadX", ["startup_stm32h533retx.o", "system_stm32h5xx.o", "libc.a (newlib)", "main.o  (blinky)", "stm32h5xx_it.o  (blinky)", "stm32h5xx_hal.o", "stm32h5xx_hal_gpio.o", "tx_initialize_low_level.o", "ThreadX kernel + M33 port (tx_*.o)", "app_azure_rtos.o"], "Two STRONG definitions of SysTick_Handler → link error. That's why CubeMX moves the HAL tick to a TIM when you enable ThreadX."],
+  ["🤫 USB without USBX DCD", ["startup_stm32h533retx.o", "system_stm32h5xx.o", "libc.a (newlib)", "main.o  (USB CDC)", "stm32h5xx_it.o  (USB CDC)", "stm32h5xx_hal_msp.o  (USB CDC)", "stm32h5xx_hal_timebase_tim.o", "app_azure_rtos.o", "tx_initialize_low_level.o", "ThreadX kernel + M33 port (tx_*.o)", "stm32h5xx_hal.o", "stm32h5xx_hal_pcd.o", "stm32h5xx_hal_tim.o", "stm32h5xx_hal_uart.o"], "Links with NO error, but the HAL's empty weak PCD callbacks are used, so USB never works. This is the dangerous case."],
+  ["❓ Forgot app_azure_rtos.c", ["startup_stm32h533retx.o", "system_stm32h5xx.o", "libc.a (newlib)", "main.o  (USB CDC)", "stm32h5xx_it.o  (USB CDC)", "stm32h5xx_hal_msp.o  (USB CDC)", "stm32h5xx_hal_timebase_tim.o", "tx_initialize_low_level.o", "ThreadX kernel + M33 port (tx_*.o)", "ux_dcd_stm32_callback.o (USBX)", "stm32h5xx_hal.o", "stm32h5xx_hal_pcd.o", "stm32h5xx_hal_tim.o", "stm32h5xx_hal_uart.o"], "ThreadX *needs* tx_application_define and nobody provides it → 'undefined reference'."]
+];
+
+const NAME_GROUPS = [
+  {"title": "Core exception handlers", "owner": "ARM (CMSIS)", "icon": "cpu", "color": "purple", "mechanism": "Hardware jumps through the vector table. The startup file gives each slot a weak alias to Default_Handler.", "pattern": "<Name>_Handler", "entries": [{"name": "Reset_Handler", "calledBy": "Hardware at reset (vector[1])", "defaultIn": "startup_stm32h533retx.s", "youDefineIn": "(rarely replaced)", "note": "Prepares RAM, calls SystemInit and main."}, {"name": "HardFault_Handler", "calledBy": "Hardware on a fault (vector[3])", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "stm32h5xx_it.c", "note": "Put a breakpoint here when debugging crashes."}, {"name": "SVC_Handler", "calledBy": "`svc` instruction (vector[11])", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "stm32h5xx_it.c / RTOS", "note": ""}, {"name": "PendSV_Handler", "calledBy": "Software-triggered (vector[14])", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "ThreadX port (tx_thread_schedule.S)", "note": "ThreadX uses it to switch threads."}, {"name": "SysTick_Handler", "calledBy": "SysTick timer every tick (vector[15])", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "stm32h5xx_it.c (bare metal) or tx_initialize_low_level.S (ThreadX)", "note": "Only ONE of them may define it."}]},
+  {"title": "Peripheral interrupt handlers", "owner": "ST (per chip)", "icon": "bolt.horizontal", "color": "indigo", "mechanism": "Same vector-table mechanism. Names come from the chip's startup file and match `<PERIPH>_IRQn` in stm32h533xx.h.", "pattern": "<PERIPH>_IRQHandler   ↔   <PERIPH>_IRQn", "entries": [{"name": "USB_DRD_FS_IRQHandler", "calledBy": "USB peripheral, IRQn 74 → vector[90]", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "stm32h5xx_it.c", "note": "Body: HAL_PCD_IRQHandler(&hpcd_USB_DRD_FS);"}, {"name": "TIM6_IRQHandler", "calledBy": "TIM6, IRQn 49 → vector[65]", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "stm32h5xx_it.c", "note": "Body: HAL_TIM_IRQHandler(&htim6);"}, {"name": "USART2_IRQHandler", "calledBy": "USART2, IRQn 59 → vector[75]", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "stm32h5xx_it.c", "note": "Body: HAL_UART_IRQHandler(&huart2);"}, {"name": "EXTI13_IRQHandler", "calledBy": "EXTI line 13 (user button PC13), IRQn 24", "defaultIn": "startup (→ Default_Handler)", "youDefineIn": "stm32h5xx_it.c", "note": "H5 has one vector per EXTI line. F4 used EXTI15_10_IRQHandler."}]},
+  {"title": "HAL MSP callbacks", "owner": "ST HAL", "icon": "wrench.and.screwdriver", "color": "teal", "mechanism": "HAL_<PPP>_Init() calls HAL_<PPP>_MspInit(). The HAL's version is __weak and empty; you supply the board-specific part.", "pattern": "HAL_<PPP>_MspInit / HAL_<PPP>_MspDeInit", "entries": [{"name": "HAL_MspInit", "calledBy": "HAL_Init()", "defaultIn": "stm32h5xx_hal.c (__weak)", "youDefineIn": "stm32h5xx_hal_msp.c", "note": "Global, chip-level setup."}, {"name": "HAL_PCD_MspInit", "calledBy": "HAL_PCD_Init(), only if State == RESET", "defaultIn": "stm32h5xx_hal_pcd.c (__weak)", "youDefineIn": "stm32h5xx_hal_msp.c", "note": "USB clock = HSI48, enable clock, NVIC priority 7."}, {"name": "HAL_UART_MspInit", "calledBy": "HAL_UART_Init(), only if gState == RESET", "defaultIn": "stm32h5xx_hal_uart.c (__weak)", "youDefineIn": "stm32h5xx_hal_msp.c", "note": "PA2/PA3 AF7, USART2 clock, DMA, NVIC."}]},
+  {"title": "HAL event callbacks", "owner": "ST HAL", "icon": "arrowshape.turn.up.backward", "color": "blue", "mechanism": "HAL_<PPP>_IRQHandler() works out what happened and calls a __weak callback. Override it to react.", "pattern": "HAL_<PPP>_<Event>Callback", "entries": [{"name": "HAL_TIM_PeriodElapsedCallback", "calledBy": "HAL_TIM_IRQHandler()", "defaultIn": "stm32h5xx_hal_tim.c (__weak)", "youDefineIn": "main.c", "note": "USB example: if TIM6 → HAL_IncTick()."}, {"name": "HAL_UART_RxCpltCallback", "calledBy": "HAL_UART_IRQHandler() / DMA", "defaultIn": "stm32h5xx_hal_uart.c (__weak)", "youDefineIn": "your app", "note": "'Cplt' = complete. Spelling matters!"}, {"name": "HAL_GPIO_EXTI_Rising_Callback", "calledBy": "HAL_GPIO_EXTI_IRQHandler()", "defaultIn": "stm32h5xx_hal_gpio.c (__weak)", "youDefineIn": "your app", "note": "H5 splits rising and falling. Older families have one HAL_GPIO_EXTI_Callback."}, {"name": "HAL_PCD_DataInStageCallback", "calledBy": "HAL_PCD_IRQHandler()", "defaultIn": "stm32h5xx_hal_pcd.c (__weak)", "youDefineIn": "USBX: ux_dcd_stm32_callback.c", "note": "Middleware plugs into the HAL by overriding these."}]},
+  {"title": "HAL time base", "owner": "ST HAL", "icon": "clock", "color": "orange", "mechanism": "__weak functions in stm32h5xx_hal.c. Replace them to move the tick to another timer.", "pattern": "HAL_InitTick / HAL_IncTick / HAL_GetTick / HAL_Delay", "entries": [{"name": "HAL_InitTick", "calledBy": "HAL_Init(), HAL_RCC_ClockConfig()", "defaultIn": "stm32h5xx_hal.c (__weak, uses SysTick)", "youDefineIn": "stm32h5xx_hal_timebase_tim.c (USB example, TIM6)", "note": "Needed when an RTOS owns SysTick."}, {"name": "HAL_IncTick", "calledBy": "SysTick_Handler or HAL_TIM_PeriodElapsedCallback", "defaultIn": "stm32h5xx_hal.c (__weak)", "youDefineIn": "(rarely)", "note": "uwTick += uwTickFreq"}]},
+  {"title": "CMSIS & C runtime", "owner": "ARM CMSIS / newlib", "icon": "books.vertical", "color": "gray", "mechanism": "Called by name from the startup code or the C library.", "pattern": "SystemInit, SystemCoreClock, main, _write, _sbrk …", "entries": [{"name": "SystemInit", "calledBy": "Reset_Handler", "defaultIn": "—", "youDefineIn": "system_stm32h5xx.c", "note": "Runs before .data/.bss are ready."}, {"name": "main", "calledBy": "Reset_Handler", "defaultIn": "—", "youDefineIn": "main.c", "note": ""}, {"name": "_write", "calledBy": "printf() via newlib", "defaultIn": "syscalls.c (weak)", "youDefineIn": "your app", "note": "Override to send printf output out of a UART."}, {"name": "_sbrk", "calledBy": "malloc() via newlib", "defaultIn": "sysmem.c", "youDefineIn": "—", "note": "Hands out heap between _end and the stack."}]},
+  {"title": "Linker-script symbols", "owner": "Linker script ↔ startup", "icon": "doc.text", "color": "brown", "mechanism": "Defined in STM32H533RETX_FLASH.ld, used by the startup .s. Not functions, just addresses.", "pattern": "_estack, _sidata, _sdata, _edata, _sbss, _ebss", "entries": [{"name": "_estack", "calledBy": "vector[0], Reset_Handler", "defaultIn": ".ld", "youDefineIn": "—", "note": "0x20044000 = top of RAM"}, {"name": "_sidata / _sdata / _edata", "calledBy": "Reset_Handler .data copy", "defaultIn": ".ld", "youDefineIn": "—", "note": ""}, {"name": "_sbss / _ebss", "calledBy": "Reset_Handler .bss zero", "defaultIn": ".ld", "youDefineIn": "—", "note": ""}]},
+  {"title": "Middleware hooks", "owner": "ThreadX / USBX", "icon": "square.stack.3d.up", "color": "pink", "mechanism": "The middleware calls a function that the application must provide.", "pattern": "tx_application_define, _tx_initialize_low_level …", "entries": [{"name": "tx_application_define", "calledBy": "tx_kernel_enter()", "defaultIn": "— (must exist)", "youDefineIn": "app_azure_rtos.c", "note": "Create pools, threads, USBX here."}, {"name": "_tx_initialize_low_level", "calledBy": "ThreadX kernel init", "defaultIn": "—", "youDefineIn": "tx_initialize_low_level.S", "note": "Sets up SysTick at 100 Hz."}]}
+];
+
+const SPOT = [
+  {"code": "void SysTick_Handler(void)", "works": true, "why": "Exact name from the vector table."},
+  {"code": "void Systick_Handler(void)", "works": false, "why": "Lowercase **t** in 'tick'. The linker sees a different name, so it's never called."},
+  {"code": "void SysTick_IRQHandler(void)", "works": false, "why": "Core exceptions end in `_Handler`. Only peripheral interrupts use `_IRQHandler`."},
+  {"code": "void USB_DRD_FS_IRQHandler(void)", "works": true, "why": "Matches the H533 startup file (vector[90])."},
+  {"code": "void USB_IRQHandler(void)", "works": false, "why": "That's the name on some other STM32 families. On the H5 it's `USB_DRD_FS_IRQHandler`."},
+  {"code": "void EXTI15_10_IRQHandler(void)", "works": false, "why": "F4-style shared vector. The H5 has one vector per line: `EXTI13_IRQHandler` for the user button."},
+  {"code": "void EXTI13_IRQHandler(void)", "works": true, "why": "Real H5 vector (IRQn 24)."},
+  {"code": "void HAL_UART_RxCpltCallback(UART_HandleTypeDef *h)", "works": true, "why": "Exact HAL weak callback name ('Cplt')."},
+  {"code": "void HAL_UART_RxCompleteCallback(UART_HandleTypeDef *h)", "works": false, "why": "The HAL spells it `RxCplt`. Your function is never called."},
+  {"code": "void HAL_GPIO_EXTI_Callback(uint16_t pin)", "works": false, "why": "Exists on F4/L4 etc., but the **H5 HAL** only has `HAL_GPIO_EXTI_Rising_Callback` and `HAL_GPIO_EXTI_Falling_Callback`."},
+  {"code": "void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)", "works": true, "why": "Real weak callback in stm32h5xx_hal_tim.c (used by your USB example's main.c)."},
+  {"code": "void HAL_PCD_MspInit(PCD_HandleTypeDef *hpcd)", "works": true, "why": "Overrides the weak MSP in stm32h5xx_hal_pcd.c."},
+  {"code": "void tx_application_define(void *first_unused_memory)", "works": true, "why": "The hook ThreadX calls. Your USB example defines it in app_azure_rtos.c."},
+  {"code": "static void SysTick_Handler(void)", "works": false, "why": "`static` hides the name from the linker (local symbol), so the weak alias still wins. Handlers must not be static."}
+];
+
+const FLOW_BLINKY = { "name": "Simple Blinky",
+ "layers": [
+  {"id": "app", "title": "L4 · Application (your project files)", "color": "blue", "files": [["main.c", "HAL_Init, GPIO init, toggle loop"], ["stm32h5xx_it.c", "SysTick_Handler → HAL_IncTick"], ["stm32h5xx_hal_conf.h", "Which HAL modules to compile"]]},
+  {"id": "mw", "title": "L3 · Middleware: none in a blinky", "color": "secondary", "files": [["(empty)", "No RTOS, no USB stack: main.c calls the HAL directly"]]},
+  {"id": "hal", "title": "L2 · Drivers: ST HAL", "color": "indigo", "files": [["stm32h5xx_hal.c", "HAL_Init, HAL_InitTick, HAL_IncTick, HAL_Delay"], ["stm32h5xx_hal_cortex.c", "HAL_SYSTICK_Config, NVIC"], ["stm32h5xx_hal_rcc.c", "HAL_RCC_GetSysClockFreq"], ["stm32h5xx_hal_gpio.c", "HAL_GPIO_Init, HAL_GPIO_TogglePin"]]},
+  {"id": "boot", "title": "L1 · Chip support: startup + CMSIS", "color": "purple", "files": [["startup_stm32h533retx.s", "Vector table, Reset_Handler, Default_Handler"], ["system_stm32h5xx.c", "SystemInit(), SystemCoreClock"], ["STM32H533RETX_FLASH.ld", "Memory layout, _estack/_sdata/_ebss"], ["stm32h533xx.h", "GPIOA, RCC register structs + bit names (ST)"], ["core_cm33.h", "SysTick, NVIC, SCB (ARM)"]]},
+  {"id": "hw", "title": "L0 · Hardware (silicon)", "color": "green", "files": [["GPIOA (MODER, ODR, BSRR)", "Pin PA5 → LED LD2"], ["RCC (AHB2ENR)", "Clock gate for GPIOA"], ["SysTick", "1 ms exception #15"]]}
+ ],
+ "traces": [
+  { "title": "Reset → LED pin ready", "summary": "Everything that runs before the first toggle.", "steps": [
+    ["hw", "Cortex-M33", "reset: SP←[0x08000000], PC←[0x08000004]", "hw", "Hardware reads the first two vector table words."],
+    ["boot", "startup_stm32h533retx.s", "Reset_Handler", "vector", "Address came from vector[1]."],
+    ["boot", "system_stm32h5xx.c", "SystemInit()", "call", "FPU, RCC reset (HSI 64 MHz), VTOR."],
+    ["boot", "startup_stm32h533retx.s", "copy .data / zero .bss", "call", "C globals become valid."],
+    ["app", "main.c", "main()", "call", "bl main"],
+    ["hal", "stm32h5xx_hal.c", "HAL_Init()", "call", "Priority grouping, SystemCoreClock, then the tick."],
+    ["hal", "stm32h5xx_hal.c", "HAL_InitTick(TICK_INT_PRIORITY)", "call", "__weak, so you could replace it. The blinky keeps ST's SysTick version."],
+    ["hal", "stm32h5xx_hal_cortex.c", "HAL_SYSTICK_Config(SystemCoreClock/1000)", "call", "Reload value = 64000 for 1 ms at 64 MHz."],
+    ["hw", "SysTick", "LOAD / VAL / CTRL", "reg", "SysTick starts counting. Interrupt #15 every 1 ms from now on."],
+    ["app", "main.c", "__HAL_RCC_GPIOA_CLK_ENABLE()", "call", "A macro, not a function."],
+    ["hw", "RCC", "RCC->AHB2ENR |= GPIOAEN", "reg", "Without the clock, GPIOA registers ignore writes."],
+    ["hal", "stm32h5xx_hal_gpio.c", "HAL_GPIO_Init(GPIOA, &init)", "call", "Computes register bits from the struct."],
+    ["hw", "GPIOA", "MODER[11:10] = 01, OTYPER, OSPEEDR, PUPDR", "reg", "PA5 is now a push-pull output."]
+  ]},
+  { "title": "Toggle the LED", "summary": "One loop iteration.", "steps": [
+    ["app", "main.c", "while(1) { HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5); … }", "call", ""],
+    ["hal", "stm32h5xx_hal_gpio.c", "HAL_GPIO_TogglePin()", "call", "Reads ODR, writes BSRR (atomic set/reset)."],
+    ["hw", "GPIOA", "GPIOA->BSRR", "reg", "PA5 flips → LD2 on/off."],
+    ["app", "main.c", "HAL_Delay(500)", "call", ""],
+    ["hal", "stm32h5xx_hal.c", "HAL_Delay → while (HAL_GetTick() - start < wait)", "call", "Busy-waits. Only works if uwTick increases (next trace)."]
+  ]},
+  { "title": "The 1 ms tick (interrupt)", "summary": "How uwTick moves forward, all by name.", "steps": [
+    ["hw", "SysTick", "counter reaches 0 → exception #15", "hw", "Interrupts main() wherever it is (inside HAL_Delay)."],
+    ["hw", "NVIC / core", "push 8 regs, IPSR=15, read vector[15] @0x0800003C", "hw", ""],
+    ["app", "stm32h5xx_it.c", "SysTick_Handler()", "vector", "The linker put this address in vector[15] because the name matches exactly. Misspell it → Default_Handler."],
+    ["hal", "stm32h5xx_hal.c", "HAL_IncTick()", "call", "uwTick += uwTickFreq"],
+    ["hw", "core", "exception return: pop 8 regs", "hw", "main() continues; HAL_Delay sees the new tick."]
+  ]}
+ ]};
+
+const FLOW_USB = { "name": "USB CDC Counter",
+ "layers": [
+  {"id": "app", "title": "L4 · App: main / Core", "color": "blue", "files": [["main.c", "clocks, MX_USB_PCD_Init, MX_ThreadX_Init"], ["stm32h5xx_it.c", "USB_DRD_FS_IRQHandler, TIM6_IRQHandler"], ["stm32h5xx_hal_msp.c", "HAL_PCD_MspInit: USB clock + NVIC"], ["stm32h5xx_hal_timebase_tim.c", "HAL_InitTick on TIM6"]]},
+  {"id": "usbapp", "title": "L4 · App: USB (USBX/App)", "color": "mint", "files": [["app_usbx_device.c", "MX_USBX_Device_Init, threads, USBX_APP_Device_Init"], ["ux_device_cdc_acm.c", "Activate/Deactivate, read & write threads (counter)"], ["ux_device_descriptors.c", "Device/config/string descriptors"], ["ux_user.h", "USBX config"]]},
+  {"id": "rtos", "title": "L4 · App: RTOS glue (AZURE_RTOS/App)", "color": "cyan", "files": [["app_threadx.c", "MX_ThreadX_Init → tx_kernel_enter"], ["app_azure_rtos.c", "tx_application_define: pools"], ["tx_initialize_low_level.S", "SysTick 100 Hz, SysTick_Handler"], ["tx_user.h", "ThreadX config"]]},
+  {"id": "class", "title": "L3 · Middleware: USBX CDC-ACM class", "color": "orange", "files": [["ux_device_class_cdc_acm_entry.c", "Class dispatcher"], ["…_activate.c / _control_request.c", "Enumeration, line coding"], ["…_write.c / _read.c", "Data transfers"]]},
+  {"id": "core", "title": "L3 · Middleware: USBX device core", "color": "yellow", "files": [["ux_device_stack_*.c", "Enumeration, transfer requests"], ["ux_system_initialize.c", "USBX memory"], ["ux_utility_*.c", "Wrappers over ThreadX"]]},
+  {"id": "dcd", "title": "L3 · Middleware: USBX STM32 DCD (adapter to L2)", "color": "red", "files": [["ux_dcd_stm32_initialize.c", "Connects USBX to hpcd"], ["ux_dcd_stm32_transfer_request.c", "→ HAL_PCD_EP_Transmit/Receive"], ["ux_dcd_stm32_callback.c", "Overrides HAL_PCD_*Callback (by name)"]]},
+  {"id": "threadx", "title": "L3 · Middleware: ThreadX kernel", "color": "pink", "files": [["tx_*.c", "Threads, semaphores, pools"], ["ports/cortex_m33/gnu/*.S", "PendSV context switch, timer interrupt"]]},
+  {"id": "hal", "title": "L2 · Drivers: HAL PCD", "color": "indigo", "files": [["stm32h5xx_hal_pcd.c", "HAL_PCD_Init/Start/EP_Transmit, HAL_PCD_IRQHandler"], ["stm32h5xx_hal_pcd_ex.c", "HAL_PCDEx_PMAConfig"]]},
+  {"id": "ll", "title": "L2 · Drivers: LL USB", "color": "indigo", "files": [["stm32h5xx_ll_usb.c", "USB_EPStartXfer, USB_WritePMA, USB_DevConnect"]]},
+  {"id": "boot", "title": "L1 · Chip support: startup + CMSIS", "color": "purple", "files": [["startup_stm32h533retx.s", "Vector table, Reset_Handler"], ["system_stm32h5xx.c", "SystemInit"], ["STM32H533RETX_FLASH.ld", "Memory layout"], ["stm32h533xx.h / core_cm33.h", "Register maps (ST / ARM)"]]},
+  {"id": "hw", "title": "L0 · Hardware (silicon)", "color": "green", "files": [["USB_DRD_FS", "USB peripheral + packet memory (PMA)"], ["NVIC / SysTick / TIM6", "Interrupts and ticks"]]}
+ ],
+ "traces": [
+  { "title": "Boot → USB attached", "summary": "From reset to the host seeing a new device.", "steps": [
+    ["boot", "startup_stm32h533retx.s", "Reset_Handler → SystemInit → .data/.bss → main", "vector", "Same as blinky."],
+    ["app", "main.c", "HAL_Init()", "call", ""],
+    ["app", "stm32h5xx_hal_timebase_tim.c", "HAL_InitTick()", "byName", "Overrides the HAL's __weak SysTick version, so the HAL tick moves to TIM6 because ThreadX owns SysTick."],
+    ["app", "main.c", "SystemClock_Config, MX_GPIO_Init, MX_ICACHE_Init", "call", "250 MHz, HSI48 for USB, trimmed by CRS."],
+    ["rtos", "app_threadx.c", "MX_ThreadX_Init() → tx_kernel_enter()", "call", "Never returns."],
+    ["threadx", "tx_initialize_kernel_enter.c", "tx_kernel_enter", "call", ""],
+    ["rtos", "tx_initialize_low_level.S", "_tx_initialize_low_level", "byName", "ThreadX calls this name. It configures SysTick at 100 Hz."],
+    ["rtos", "app_azure_rtos.c", "tx_application_define()", "byName", "ThreadX calls this name once. Missing → 'undefined reference'."],
+    ["usbapp", "app_usbx_device.c", "MX_USBX_Device_Init()", "call", ""],
+    ["core", "ux_system_initialize.c", "ux_system_initialize()", "call", "Gives USBX 4 KB."],
+    ["core", "ux_device_stack_initialize.c", "ux_device_stack_initialize(descriptors…)", "call", "Descriptors from ux_device_descriptors.c."],
+    ["core", "ux_device_stack_class_register.c", "ux_device_stack_class_register(…, ux_device_class_cdc_acm_entry, …)", "pointer", "The CDC class is registered by POINTER, and so are your Activate/Deactivate callbacks."],
+    ["threadx", "tx_thread_create.c", "tx_thread_create ×3", "call", "device thread (prio 10), read + write threads (prio 20)."],
+    ["usbapp", "app_usbx_device.c", "app_ux_device_thread_entry → USBX_APP_Device_Init", "call", "Runs once the scheduler has started."],
+    ["app", "main.c", "MX_USB_PCD_Init → HAL_PCD_Init", "call", ""],
+    ["app", "stm32h5xx_hal_msp.c", "HAL_PCD_MspInit()", "byName", "Called from HAL_PCD_Init because hpcd.State == RESET (zeroed .bss!). USB clock = HSI48, NVIC prio 7."],
+    ["hal", "stm32h5xx_hal_pcd_ex.c", "HAL_PCDEx_PMAConfig ×5", "call", "Lay out endpoint buffers in packet memory."],
+    ["dcd", "ux_dcd_stm32_initialize.c", "ux_dcd_stm32_initialize(USB_DRD_FS, &hpcd)", "call", "USBX now knows which HAL handle to drive."],
+    ["hal", "stm32h5xx_hal_pcd.c", "HAL_PCD_Start()", "call", ""],
+    ["ll", "stm32h5xx_ll_usb.c", "USB_DevConnect()", "call", ""],
+    ["hw", "USB_DRD_FS", "BCDR.DPPU = 1 (D+ pull-up)", "reg", "Host detects a Full-Speed device and starts enumeration."]
+  ]},
+  { "title": "Enumeration (host asks 'who are you?')", "summary": "Interrupt path up into USBX, then down into your Activate callback.", "steps": [
+    ["hw", "USB_DRD_FS", "SETUP packet received → CTR interrupt", "hw", ""],
+    ["hw", "NVIC", "IRQn 74 → vector[90] @0x08000168", "hw", ""],
+    ["app", "stm32h5xx_it.c", "USB_DRD_FS_IRQHandler()", "vector", "Name must match the startup file exactly."],
+    ["hal", "stm32h5xx_hal_pcd.c", "HAL_PCD_IRQHandler(&hpcd)", "call", "Decodes ISTR flags, reads the setup packet from PMA."],
+    ["dcd", "ux_dcd_stm32_callback.c", "HAL_PCD_SetupStageCallback()", "byName", "The HAL calls its own __weak name. USBX's strong version wins at link time."],
+    ["core", "ux_device_stack_control_request_process.c", "standard request?", "call", ""],
+    ["core", "ux_device_stack_descriptor_send.c", "GET_DESCRIPTOR → send descriptors", "call", "VID 0x0483 / PID 0x5740 → host loads its CDC driver."],
+    ["core", "ux_device_stack_configuration_set.c", "SET_CONFIGURATION", "call", ""],
+    ["class", "ux_device_class_cdc_acm_entry.c", "entry(UX_SLAVE_CLASS_COMMAND_ACTIVATE)", "pointer", "Called through the pointer registered earlier."],
+    ["class", "ux_device_class_cdc_acm_activate.c", "_ux_device_class_cdc_acm_activate", "call", ""],
+    ["usbapp", "ux_device_cdc_acm.c", "USBD_CDC_ACM_Activate(instance)", "pointer", "Your callback, via cdc_acm_parameter (pointer, not name). Stores `cdc_acm`."]
+  ]},
+  { "title": "Send \"count: N\" (down the stack)", "summary": "Write thread → USBX → HAL → LL → silicon.", "steps": [
+    ["usbapp", "ux_device_cdc_acm.c", "usbx_cdc_acm_write_thread_entry", "call", "Every 1 s: format line."],
+    ["class", "ux_device_class_cdc_acm_write.c", "ux_device_class_cdc_acm_write()", "call", ""],
+    ["core", "ux_device_stack_transfer_request.c", "_ux_device_stack_transfer_request()", "call", ""],
+    ["core", "ux_device_stack_transfer_request.c", "dcd->ux_slave_dcd_function(UX_DCD_TRANSFER_REQUEST)", "pointer", "USBX calls the controller through a POINTER, so it can run on many chips."],
+    ["dcd", "ux_dcd_stm32_transfer_request.c", "_ux_dcd_stm32_transfer_request()", "call", ""],
+    ["hal", "stm32h5xx_hal_pcd.c", "HAL_PCD_EP_Transmit(hpcd, 0x81, buf, len)", "call", ""],
+    ["ll", "stm32h5xx_ll_usb.c", "USB_EPStartXfer() → USB_WritePMA()", "call", ""],
+    ["hw", "USB_DRD_FS", "bytes in PMA, EP1 TX = VALID", "reg", "Waits for the host's IN token."],
+    ["threadx", "ux_utility_semaphore_get → tx_semaphore_get", "thread blocks", "call", "The write thread sleeps until the next trace wakes it."]
+  ]},
+  { "title": "Transfer complete (back up via interrupt)", "summary": "The completion event wakes the write thread.", "steps": [
+    ["hw", "USB_DRD_FS", "host IN token → packet sent → CTR interrupt", "hw", ""],
+    ["app", "stm32h5xx_it.c", "USB_DRD_FS_IRQHandler()", "vector", ""],
+    ["hal", "stm32h5xx_hal_pcd.c", "HAL_PCD_IRQHandler()", "call", ""],
+    ["dcd", "ux_dcd_stm32_callback.c", "HAL_PCD_DataInStageCallback(hpcd, 1)", "byName", "If USBX weren't linked, the HAL's empty weak default would run and the thread would wait forever."],
+    ["threadx", "tx_semaphore_put", "release semaphore", "call", ""],
+    ["usbapp", "ux_device_cdc_acm.c", "write returns UX_SUCCESS → counter++", "call", "Scheduler resumes the write thread."]
+  ]},
+  { "title": "The 1 s sleep (RTOS tick)", "summary": "Why ThreadX needs SysTick and the HAL moved to TIM6.", "steps": [
+    ["usbapp", "ux_device_cdc_acm.c", "tx_thread_sleep(MS_TO_TICK(1000))", "call", "= 100 ticks at 100 Hz."],
+    ["hw", "SysTick", "exception #15 every 10 ms", "hw", ""],
+    ["rtos", "tx_initialize_low_level.S", "SysTick_Handler", "vector", "ThreadX's strong SysTick_Handler fills vector[15]. A second one in it.c would be a link error."],
+    ["threadx", "tx_timer_interrupt.S", "_tx_timer_interrupt", "call", "After 100 ticks the thread is ready again."],
+    ["threadx", "tx_thread_schedule.S", "PendSV_Handler", "vector", "Context switch to the write thread."],
+    ["hw", "TIM6", "separately: 1 ms update interrupt", "hw", ""],
+    ["app", "stm32h5xx_it.c → main.c", "TIM6_IRQHandler → HAL_TIM_IRQHandler → HAL_TIM_PeriodElapsedCallback", "byName", "main.c overrides the weak callback and calls HAL_IncTick() for the HAL's own timeouts."]
+  ]}
+ ]};
+
+const QUESTIONS = [
+  {"q": "What does the Cortex-M33 hardware do at reset, *before* any instruction runs?", "options": ["Jumps to main()", "Loads SP from 0x08000000 and PC from 0x08000004", "Calls SystemInit()", "Copies .data to RAM"], "answer": 1, "why": "The first two vector-table words are the initial stack pointer (_estack) and the address of Reset_Handler.", "module": "Boot Simulator"},
+  {"q": "`uint32_t counter;` declared at file scope ends up in…", "options": [".data", ".rodata", ".bss", "the stack"], "answer": 2, "why": "No initializer → C guarantees 0 → .bss, zeroed by Reset_Handler. It costs no flash.", "module": "Memory"},
+  {"q": "`uint32_t blink_ms = 500;` at file scope uses…", "options": ["Only flash", "Only RAM", "RAM for the variable and flash for its start value", "The stack"], "answer": 2, "why": "It's .data: the variable lives in RAM, and the 500 is stored in flash at _sidata and copied at boot.", "module": "Memory"},
+  {"q": "Why doesn't .bss take any space in the flash image?", "options": ["It's compressed", "Only its start/end addresses are needed. Reset_Handler writes zeros", "It's stored in the vector table", "It does: it's the same size as .data"], "answer": 1, "why": "All the values are zero, so storing them would be a waste. The linker only defines _sbss and _ebss.", "module": "Memory"},
+  {"q": "SystemInit() runs before .data is copied. What does this mean for SystemInit?", "options": ["Nothing", "It must not rely on initialized global variables", "It must call main()", "It must zero .bss itself"], "answer": 1, "why": "At that moment globals hold garbage. ST's SystemInit only touches registers (FPU, RCC, VTOR).", "module": "Boot Simulator"},
+  {"q": "You write `void Systick_Handler(void) { HAL_IncTick(); }`. What happens?", "options": ["Compile error", "Link error", "It builds. SysTick goes to Default_Handler and the CPU hangs", "It works: names are case-insensitive"], "answer": 2, "why": "The linker sees a different name, so the weak alias SysTick_Handler → Default_Handler stays in vector[15].", "module": "Vector Table"},
+  {"q": "USB_DRD_FS_IRQn = 74. Which vector-table entry does the hardware use?", "options": ["74", "75", "90", "58"], "answer": 2, "why": "Peripheral IRQs start after the 16 core entries: 74 + 16 = 90, at address 0x08000000 + 4×90 = 0x08000168.", "module": "Vector Table"},
+  {"q": "Your program is frozen. The debugger shows PC in Default_Handler. What tells you which interrupt caused it?", "options": ["The SP register", "IPSR (exception number)", "SystemCoreClock", "You can't tell"], "answer": 1, "why": "IPSR holds the active exception number = vector index. 15 = SysTick, 16+n = IRQn n.", "module": "Vector Table"},
+  {"q": "What does `__weak` mean on `HAL_PCD_MspInit` in stm32h5xx_hal_pcd.c?", "options": ["It runs at low priority", "It's a default that a same-named strong definition replaces", "It's optional to compile", "It's inline"], "answer": 1, "why": "`__weak` = `__attribute__((weak))`. Your strong version in stm32h5xx_hal_msp.c wins at link time.", "module": "Linker"},
+  {"q": "You enable ThreadX but keep `SysTick_Handler` in stm32h5xx_it.c. Result?", "options": ["Works fine", "multiple definition of `SysTick_Handler` link error", "Silent hang", "ThreadX uses the HAL tick"], "answer": 1, "why": "tx_initialize_low_level.S also has a strong SysTick_Handler. Two strong definitions = link error. That's why CubeMX moves the HAL tick to TIM6.", "module": "Linker"},
+  {"q": "In the USB project, what happens if ux_dcd_stm32_callback.c is left out of the build?", "options": ["Link error", "It links. The HAL's empty weak PCD callbacks run and USB never works", "USBX falls back to polling", "HardFault"], "answer": 1, "why": "Weak defaults satisfy the linker, so there's no error, but USBX never hears about USB events. Silent failure.", "module": "Linker"},
+  {"q": "If .bss were NOT zeroed, why might HAL_UART_Init() skip configuring the pins?", "options": ["It wouldn't", "It only calls HAL_UART_MspInit() if huart->gState == RESET (0)", "The UART clock is in .data", "Because of VTOR"], "answer": 1, "why": "huart2 is a .bss global. Garbage in gState makes the HAL think it was already initialised.", "module": "Boot Simulator"},
+  {"q": "How does USBX call the STM32-specific controller driver for a transfer?", "options": ["By weak-symbol name", "Through a function pointer (dcd->ux_slave_dcd_function)", "Through the vector table", "Through SVC"], "answer": 1, "why": "Going down, USBX uses a function pointer so it can run on any chip. Coming up from the HAL, it uses weak-callback names.", "module": "Call Flow"},
+  {"q": "On the STM32H5, the user button on PC13 interrupts via…", "options": ["EXTI15_10_IRQHandler", "EXTI13_IRQHandler", "GPIOC_IRQHandler", "HAL_GPIO_EXTI_Callback"], "answer": 1, "why": "The H5 has one vector per EXTI line. EXTI15_10 is an F4-family name, and HAL_GPIO_EXTI_Callback doesn't exist in the H5 HAL (it has Rising/Falling callbacks).", "module": "Naming"},
+  {"q": "Which file defines `_estack`, `_sdata`, `_ebss`?", "options": ["startup_stm32h533retx.s", "system_stm32h5xx.c", "STM32H533RETX_FLASH.ld (linker script)", "stm32h533xx.h"], "answer": 2, "why": "The linker script creates these address symbols. The startup file uses them.", "module": "Memory"}
+];
+
+/* ================= helpers ================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const hex = (v, w = 8) => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(w, '0');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const v = c => `--c:var(--${c})`;
+const tag = (text, color) => `<span class="tag" style="${v(color)}">${esc(text)}</span>`;
+const mlink = (i, text) => `<button class="mlink" data-go="${i}">${text}</button>`;
+
+/* Inline markdown: `code`, **bold**, *italic*. "Module N" becomes a link. */
+function mdi(s) {
+  return s.split(/(`[^`]*`)/).map((part, i) => i % 2
+    ? `\u0001${esc(part.slice(1, -1))}\u0002`
+    : esc(part)).join('')
+    .replace(/\*\*([\s\S]+?)\*\*/g, '<b>$1</b>')
+    .replace(/\u0001[^\u0002]*\u0002|\*([^*\s][^*]*?)\*/g, (m, t) => t === undefined ? m : `<i>${t}</i>`)
+    .replace(/\u0001/g, '<code>').replace(/\u0002/g, '</code>')
+    .replace(/Module ([1-8])\b/g, (m, n) => mlink(n - 1, m));
+}
+/* Block markdown: paragraphs plus "- " and "1. " lists. */
+function md(s) {
+  let out = '', list = null;
+  const close = () => { if (list) out += `</${list}>`; list = null; };
+  for (const line of s.split('\n')) {
+    const m = line.match(/^(-|\d+\.) (.*)$/);
+    if (m) {
+      const kind = m[1] === '-' ? 'ul' : 'ol';
+      if (list !== kind) { close(); out += `<${kind}>`; list = kind; }
+      out += `<li>${mdi(m[2])}</li>`;
+    } else { close(); if (line.trim()) out += `<p>${mdi(line)}</p>`; }
+  }
+  close();
+  return out;
+}
+const callout = (kind, text) => `<div class="callout ${kind}">${kind === 'st' ? '<div class="lab">In the ST world</div>' : ''}${md(text)}</div>`;
+const header = (title, sub) => `<h1>${esc(title)}</h1><p class="sub">${mdi(sub)}</p>`;
+
+function editDistance(a, b) {
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function shuffled(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+const MODULES = [];
+let cleanups = [], onSpace = null;
+function mod(id, title, sub, render) { MODULES.push({ id, title, sub, render }); }
+function every(ms, f) { const t = setInterval(f, ms); cleanups.push(() => clearInterval(t)); }
+
+/* Memory sections, shared by several modules */
+const SEC = {
+  isr:      { name: '.isr_vector', short: '.isr_vector', color: 'gray', flash: true, h: 44 },
+  text:     { name: '.text', short: '.text', color: 'blue', flash: true, h: 110 },
+  rodata:   { name: '.rodata', short: '.rodata', color: 'purple', flash: true, h: 44 },
+  dataInit: { name: '.data (initial values)', short: '.data values', color: 'orange', flash: true, h: 44 },
+  data:     { name: '.data', short: '.data', color: 'orange', h: 44 },
+  bss:      { name: '.bss', short: '.bss', color: 'green', h: 90 },
+  heap:     { name: 'heap', short: 'heap', color: 'teal', h: 58 },
+  stack:    { name: 'stack', short: 'stack', color: 'pink', h: 80 }
+};
+
+/* =========================================================
+   1. The Big Picture
+   ========================================================= */
+mod('start', 'The Big Picture', 'From C source to blinking LED', el => {
+  let sel = 0;
+  el.innerHTML = header('The Big Picture', 'How C source becomes a running program on an STM32. **Click each stage.**')
+    + callout('info', `**Four ideas cover everything in this app:**
+1. The chip has **two kinds of memory**: Flash keeps its contents with the power off. RAM is lost at power-off.
+2. The compiler sorts your program into **sections**, and the linker script decides **where** each section goes.
+3. At reset, **hardware** reads the vector table, then ST's **Reset_Handler** fills RAM so C variables have the right values.
+4. Pieces of code are connected **by name** at link time. ST and ARM reserve certain names, and **weak** defaults let you replace them.`)
+    + `<div class="stages">${STAGES.map((s, i) => `<button data-i="${i}"><span class="c">${i + 1}</span>${esc(s.title)}</button>`).join('')}</div>
+    <div class="card"><div id="stage"></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="prev">◀ Previous</button><button class="btn" id="next">Next ▶</button></div></div>
+    <div class="card"><h3>Glossary</h3><input type="text" id="gf" placeholder="Filter terms…" aria-label="Filter glossary terms"><div class="gloss" id="gl"></div></div>`;
+  function draw() {
+    const s = STAGES[sel];
+    $$('.stages button', el).forEach((b, i) => b.setAttribute('aria-pressed', i === sel));
+    const text = `<div>${md(s.explain)}<div class="files"><b style="color:var(--indigo)">Files involved in your projects</b>${s.stFiles.map(f => `<div class="mono">${esc(f)}</div>`).join('')}</div></div>`;
+    $('#stage', el).innerHTML = `<h3>${sel + 1}. ${esc(s.title)}: ${esc(s.oneLiner)}</h3>` + (s.code ? `<div class="grid2">${text}<pre style="margin:0">${esc(s.code)}</pre></div>` : text);
+    $('#prev', el).disabled = sel === 0;
+    $('#next', el).disabled = sel === STAGES.length - 1;
+  }
+  function gloss() {
+    const q = $('#gf', el).value.trim().toLowerCase();
+    $('#gl', el).innerHTML = GLOSSARY.filter(g => (g.term + '\n' + g.def).toLowerCase().includes(q))
+      .map(g => `<div><b class="mono">${esc(g.term)}</b><span class="muted">${mdi(g.def)}</span></div>`).join('') || '<span class="muted">No matching terms.</span>';
+  }
+  $$('.stages button', el).forEach((b, i) => b.onclick = () => { sel = i; draw(); });
+  $('#prev', el).onclick = () => { sel--; draw(); };
+  $('#next', el).onclick = () => { sel++; draw(); };
+  $('#gf', el).oninput = gloss;
+  draw(); gloss();
+});
+
+/* =========================================================
+   2. Memory & Sections
+   ========================================================= */
+mod('memory', 'Memory & Sections', '.text .rodata .data .bss stack heap', el => {
+  let mode = 'explore', selSec = 'data', selDecl = null;
+  let order = shuffled(DECLS.length), qi = 0, ans = null, score = 0;
+  el.innerHTML = header('Memory & Sections', 'Where every function and variable lives, and **why `.data` and `.bss` exist**.')
+    + callout('info', `**The core problem:** RAM is empty (random) at power-on, but C promises that \`int x = 5;\` is 5 and \`int y;\` is 0 when \`main()\` starts.
+- Variables that start at **zero** → put them in **.bss** and fill the whole area with zeros at boot. That's cheap, and needs no flash.
+- Variables that start at **another value** → put them in **.data**, store their starting values in flash, and **copy** them to RAM at boot.`)
+    + `<div class="g-map"><div class="card" id="map"></div>
+      <div><div class="seg" style="margin-bottom:12px"><button data-m="explore">Explore</button><button data-m="quiz">Sort-it game</button></div>
+      <div class="card" id="pane"></div></div></div><div id="detail"></div>`;
+  const lit = d => d.alsoFlash ? [d.answer, 'dataInit'] : [d.answer];
+  function highlighted() {
+    if (mode === 'explore' && selDecl !== null) return lit(DECLS[selDecl]);
+    if (mode === 'quiz' && ans) return lit(DECLS[order[qi]]);
+    return mode === 'quiz' ? [] : [selSec];
+  }
+  function block(k, on) {
+    const s = SEC[k];
+    return `<button class="blk${on ? ' on' : ''}" data-s="${k}" style="${v(s.color)};height:${s.h}px"><b>${s.short}</b><span>${esc(SEC_INFO[k].size.split(' (')[0])}</span>${k === 'stack' ? '<span>↓</span>' : k === 'heap' ? '<span>↑</span>' : ''}</button>`;
+  }
+  function draw() {
+    const hi = highlighted();
+    const col = (t, sub, secs) => `<div><b class="mono">${t}</b><div class="muted xs">${sub}</div>${secs.map(s => block(s, hi.includes(s))).join('')}${secs.includes('stack') ? '' : '<div class="blk free" style="height:70px">unused flash</div>'}</div>`;
+    $('#map', el).innerHTML = `<h3>Memory map (your USB build)</h3><div class="cols">
+      ${col('FLASH 0x08000000', '512 KB · kept without power', ['isr', 'text', 'rodata', 'dataInit'])}
+      ${col('RAM 0x20000000', '272 KB · lost at power-off', ['data', 'bss', 'heap', 'stack'])}</div>
+      <p class="muted xs">Click a block. Not to scale. Sizes are from <code>arm-none-eabi-size</code> on Ux_Device_CDC_Counter.elf.</p>
+      ${hi.includes('data') && hi.includes('dataInit') ? '<p class="xs"><span class="org">→</span> At boot, Reset_Handler copies <b>.data values</b> (flash) → <b>.data</b> (RAM)</p>' : ''}`;
+    $$('.seg button', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+    $('#pane', el).innerHTML = mode === 'explore' ? explorer() : quiz();
+    const i = SEC_INFO[selSec];
+    $('#detail', el).innerHTML = mode === 'explore' && selDecl === null ? `<div class="card"><h3>${esc(SEC[selSec].name)}</h3><table class="t">
+      <tr><th style="width:130px">Lives in</th><td>${SEC[selSec].flash ? 'FLASH' : 'RAM'}</td></tr>
+      <tr><th>Address</th><td class="mono">${esc(i.addr)}</td></tr>
+      <tr><th>Size</th><td>${esc(i.size)}</td></tr>
+      <tr><th>Linker symbols</th><td class="mono">${esc(i.symbols)}</td></tr>
+      <tr><th>What</th><td>${mdi(i.what)}</td></tr>
+      <tr><th>At boot</th><td>${mdi(i.atBoot)}</td></tr></table>${callout('st', i.stExample)}</div>` : '';
+  }
+  function explorer() {
+    const d = selDecl === null ? null : DECLS[selDecl];
+    return `<h3>Where does it go? Click a declaration</h3>
+      ${DECLS.map((x, i) => `<button class="pick" data-d="${i}" aria-pressed="${i === selDecl}"><span class="mono">${esc(x.code)}</span><span class="xs">${esc(x.context)}</span></button>`).join('')}
+      ${d ? `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px"><p><b>Answer:</b> ${tag(SEC[d.answer].name, SEC[d.answer].color)}${d.alsoFlash ? ' <b>+</b> ' + tag('start value in flash', 'orange') : ''}</p><p>${mdi(d.why)}</p>${d.stNote ? callout('st', d.stNote) : ''}</div>` : ''}`;
+  }
+  function quiz() {
+    const d = DECLS[order[qi]], last = qi === DECLS.length - 1;
+    return `<h3>Sort-it: which section? (${qi + 1}/${DECLS.length}) · Score: ${score}</h3>
+      <div class="muted xs">${esc(d.context)}</div><div class="bigcode">${esc(d.code)}</div>
+      <div class="choices">${['text', 'rodata', 'data', 'bss', 'stack', 'heap', 'isr'].map(c => `<button data-c="${c}" style="${v(SEC[c].color)}" ${ans ? 'disabled' : ''} class="${ans && c === d.answer ? 'right' : ans === c ? 'wrong' : ''}">${SEC[c].name}</button>`).join('')}</div>
+      ${ans ? callout(ans === d.answer ? 'good' : 'bad', (ans === d.answer ? '**Correct!** ' : `**Not quite.** It's \`${SEC[d.answer].name}\`. `) + d.why) + (d.stNote ? callout('st', d.stNote) : '')
+        + (last ? `<div class="row"><b>Finished: ${score}/${DECLS.length}</b><button class="btn" data-a="again">Play again</button></div>` : '<button class="btn primary" data-a="next">Next ▶</button>') : ''}`;
+  }
+  $$('.seg button', el).forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); });
+  $('#map', el).onclick = e => { const b = e.target.closest('[data-s]'); if (b) { selSec = b.dataset.s; selDecl = null; mode = 'explore'; draw(); $(`#map [data-s=${selSec}]`, el).focus(); } };
+  $('#pane', el).onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.d) { selDecl = +b.dataset.d; draw(); $(`#pane [data-d="${selDecl}"]`, el).focus(); }
+    else if (b.dataset.c && !ans) { ans = b.dataset.c; if (ans === DECLS[order[qi]].answer) score++; draw(); $('#pane [data-a]', el).focus({ preventScroll: true }); }
+    else if (b.dataset.a === 'next') { qi++; ans = null; draw(); }
+    else if (b.dataset.a === 'again') { order = shuffled(DECLS.length); qi = 0; ans = null; score = 0; draw(); }
+  };
+  draw();
+});
+
+/* =========================================================
+   3. Boot Simulator
+   ========================================================= */
+const ESTACK = 0x20044000, RESET_HANDLER = 0x08000A40, SYSTEMINIT = 0x08001C38, LIBC_INIT = 0x0800FD94, MAIN = 0x08000596;
+const SDATA = 0x20000000, EDATA = 0x20000074, SIDATA = 0x0800FF7C, SBSS = 0x20000074, EBSS = 0x20003714;
+
+function bootSteps() {
+  const s = [], RH = 'Reset_Handler', HW = 'Hardware (no code yet)';
+  const add = (title, explain, c, apply, skip) => s.push({ title, explain, c, apply, skip });
+  add('Power is off', 'Flash already holds your program (it keeps its contents without power). RAM holds nothing meaningful. Press **Step ▶** to apply power.', null, st => { st.loc = '—'; });
+  add('Power on: RAM is random', "Power arrives. **RAM cells settle into random values.** Look at the RAM panel: every variable holds garbage (red). Press *Power-cycle* and you'll see different garbage. No instruction has run yet.", null, st => { st.powered = true; st.loc = HW; });
+  add('Hardware: SP ← word 0 of vector table', 'The Cortex-M33 **hardware** reads the 32-bit word at `0x08000000` and loads it into the **Stack Pointer**. That word is `_estack` = `0x20044000`, the top of RAM, defined in the linker script. Now functions can be called, because they need a stack.', null,
+    st => { st.sp = ESTACK; st.hiFlash = ['v0']; st.loc = HW; });
+  add('Hardware: PC ← word 1 of vector table', 'Hardware reads `0x08000004`, which holds `0x08000A41`, and jumps there. Address bit 0 = 1 marks *Thumb* code (all Cortex-M code is Thumb), so the real address is `0x08000A40` = **`Reset_Handler`**. From now on the CPU executes instructions.', null,
+    st => { st.pc = RESET_HANDLER; st.hiFlash = ['v1']; st.loc = RH; });
+  add('Reset_Handler: set SP (again)', "ST's first instructions reload SP from `_estack`. The hardware already did this. It's a safety net for when a bootloader or debugger jumps straight to `Reset_Handler`.", 'SP = &_estack;',
+    st => { st.r[0] = ESTACK; st.sp = ESTACK; st.asm = [1, 2]; st.pc = RESET_HANDLER + 4; st.hiFlash = []; st.loc = RH; });
+  add('bl SystemInit: before globals are ready!', `\`SystemInit()\` (in \`system_stm32h5xx.c\`) runs **before** \`.data\`/\`.bss\` are prepared. It only touches hardware registers:
+- enables the FPU (\`SCB->CPACR\`)
+- resets RCC so the CPU runs on **HSI = 64 MHz**
+- sets **VTOR** = \`0x08000000\` (where the vector table is)
+
+Notice the RAM panel: globals are **still garbage**. That's why \`SystemInit\` must never rely on a global variable.`, 'SystemInit();   // registers only, no globals',
+    st => { st.asm = [3]; st.pc = SYSTEMINIT; st.loc = 'SystemInit()'; });
+  add('Prepare the .data copy', 'Load three addresses that the **linker script** created:\n- `r0 = _sdata` (where .data starts in RAM)\n- `r1 = _edata` (where it ends)\n- `r2 = _sidata` (where its start values sit in flash)\n- `r3 = 0` (offset)', 'uint32_t *dst = &_sdata, *src = &_sidata;',
+    st => { st.r[0] = SDATA; st.r[1] = EDATA; st.r[2] = SIDATA; st.r[3] = 0; st.asm = [4, 5, 6, 7, 8]; st.pc = RESET_HANDLER + 10; st.loc = RH + ' (.data copy)'; });
+  for (let k = 0; k < 4; k++) {
+    const x = RAM_VARS[k], off = x.addr - SDATA;
+    add(`Copy .data word: ${x.name}`, `Read 4 bytes from flash at \`_sidata + ${hex(off, 2)}\` and write them to RAM at \`${hex(x.addr)}\`. \`${x.name}\` now holds **${x.initValue}**, the value written in the C source.\n\n(The real loop copies all 116 bytes = 29 words of your build's \`.data\`. We show 4 of them.)`, 'while (dst < &_edata) *dst++ = *src++;',
+      (st, skipData) => {
+        st.asm = [10, 11, 12, 14, 15, 16]; st.loc = RH + ' (.data copy)'; st.r[3] = off; st.pc = RESET_HANDLER + 0x14;
+        if (!skipData) { st.ram[k] = x.initValue; st.valid[k] = true; st.r[4] = x.initValue; st.hiFlash = ['d' + k]; st.hiRam = [k]; }
+        else { st.hiFlash = []; st.hiRam = []; }
+      }, 'data');
+  }
+  add('Prepare the .bss zero-fill', 'Load `r2 = _sbss`, `r4 = _ebss` (both from the linker script) and `r3 = 0`, the value to write. `.bss` has **no copy in flash**: just the start and end addresses are stored, so 13,984 bytes of zeros cost 0 bytes of flash.', 'uint32_t *p = &_sbss;',
+    st => { st.r[2] = SBSS; st.r[4] = EBSS; st.r[3] = 0; st.asm = [17, 18, 19, 20]; st.hiFlash = []; st.hiRam = []; st.loc = RH + ' (.bss zero)'; });
+  for (let k = 4; k < 8; k++) {
+    const x = RAM_VARS[k];
+    add(`Zero .bss word: ${x.name}`, `Write \`0\` to \`${hex(x.addr)}\`. \`${x.name}\` is now 0, as C promises for globals without an initializer.\n\n(The real loop writes 3,496 words for your build's 13,984-byte \`.bss\`.)`, 'while (p < &_ebss) *p++ = 0;',
+      (st, skipData, skipBss) => {
+        st.asm = [22, 23, 25, 26]; st.loc = RH + ' (.bss zero)'; st.r[2] = x.addr; st.pc = RESET_HANDLER + 0x24;
+        if (!skipBss) { st.ram[k] = 0; st.valid[k] = true; st.hiRam = [k]; } else st.hiRam = [];
+      }, 'bss');
+  }
+  add('bl __libc_init_array', "Runs C++ static constructors and functions marked `__attribute__((constructor))`. Pure C projects like ST's examples have essentially nothing here, but it must run **after** RAM is ready.", '__libc_init_array();',
+    st => { st.asm = [27]; st.pc = LIBC_INIT; st.hiRam = []; st.loc = '__libc_init_array()'; });
+  add('bl main: C is alive', '`main()` is called. If both loops ran, every global holds exactly what the C source says. `main()` normally never returns. If it did, the CPU would spin in `LoopForever`.\n\nTry again with the **Skip** switches turned on to see what breaks.', 'main();',
+    st => { st.asm = [28]; st.pc = MAIN; st.loc = 'main()'; });
+  return s;
+}
+function garbage(seed) {
+  const A = 6364136223846793005n, C = 1442695040888963407n, u64 = x => BigInt.asUintN(64, x);
+  let x = u64(BigInt(seed) * A + C);
+  return RAM_VARS.map(() => { x = u64(x * A + C); return Number(BigInt.asUintN(32, x >> 29n)) || 0xDEADBEEF; });
+}
+
+mod('boot', 'Boot Simulator', 'Step through Reset_Handler', el => {
+  const steps = bootSteps(), last = steps.length - 1;
+  let step = 0, skipData = false, skipBss = false, seed = 7, playing = false;
+  el.innerHTML = header('Boot Simulator', 'Step through what happens from power-on to `main()`, one instruction group at a time.')
+    + `<div class="card"><div class="row"><button class="btn" id="back">◀ Back</button><button class="btn primary" id="stp">Step ▶</button><button class="btn" id="play"></button><button class="btn" id="rs">Reset</button><button class="btn" id="pc">Power-cycle (new garbage)</button></div>
+      <div class="row"><span class="muted small">Experiment:</span><label class="chk"><input type="checkbox" id="sd">Skip the .data copy</label><label class="chk"><input type="checkbox" id="sb">Skip the .bss zero-fill</label><span class="muted xs">then step to the end and see what breaks</span></div></div>
+    <div class="prog">${steps.map((s, i) => `<button data-i="${i}" title="${esc(s.title)}" aria-label="Step ${i + 1}: ${esc(s.title)}"><i></i></button>`).join('')}</div>
+    <div id="verdict"></div>
+    <div class="grid2 boot2"><div><div class="card" id="sc"></div><div class="card"><h3>startup_stm32h533retx.s (real code)</h3><pre class="asm">${ASM.split('\n').map(l => `<div>${esc(l)}</div>`).join('')}</pre></div></div>
+      <div><div class="card" id="cpu"></div><div class="card" id="flash"></div><div class="card" id="ram"></div></div></div>`;
+  const isSkipped = s => (s.skip === 'data' && skipData) || (s.skip === 'bss' && skipBss);
+  const memRow = (addr, value, label, color, on, bad) => `<div class="mr${on ? ' on' : ''}${bad ? ' bad' : ''}${value === null ? ' off' : ''}" style="${v(color)}"><span class="mono muted">${hex(addr)}</span><b class="mono">${value === null ? '(no power)' : hex(value)}</b><span>${esc(label)}</span></div>`;
+  function regNote(i, x) {
+    if (x === SDATA && i === 0) return '_sdata';
+    if (x === EDATA && i === 1) return '_edata';
+    if (x === SIDATA) return '_sidata';
+    if (x === SBSS && i === 2) return '_sbss';
+    if (x === EBSS) return '_ebss';
+    if (x === ESTACK) return '_estack';
+    return '';
+  }
+  function draw() {
+    const st = { powered: false, sp: null, pc: null, r: [null, null, null, null, null], ram: garbage(seed), valid: RAM_VARS.map(() => false), hiFlash: [], hiRam: [], asm: [], loc: '—' };
+    for (let i = 0; i <= step; i++) steps[i].apply(st, skipData, skipBss);
+    const cur = steps[step];
+    $('#back', el).disabled = step === 0;
+    $('#stp', el).disabled = step === last;
+    $('#play', el).textContent = playing ? '❚❚ Pause' : '▶ Auto-play';
+    $$('.prog button', el).forEach((b, i) => { b.className = (i === step ? 'now' : i < step ? 'past' : '') + (isSkipped(steps[i]) ? ' skip' : ''); });
+    $('#sc', el).innerHTML = `<h3>Step ${step + 1}/${steps.length}: ${esc(cur.title)}</h3><p><span class="muted">Now running:</span> ${tag(st.loc, 'indigo')}</p>
+      ${isSkipped(cur) ? callout('bad', '**SKIPPED**: you turned this step off with the switch above. RAM is left with whatever garbage was there.') : ''}${md(cur.explain)}
+      ${cur.c ? `<div class="muted xs"><b>Same thing in C:</b></div><pre>${esc(cur.c)}</pre>` : ''}`;
+    $$('.asm div', el).forEach((d, i) => d.classList.toggle('hl', st.asm.includes(i)));
+    const pcl = { [SYSTEMINIT]: '→ SystemInit', [LIBC_INIT]: '→ __libc_init_array', [MAIN]: '→ main' };
+    const reg = (n, x, note) => `<b class="mono">${n}</b><span class="mono${x === null ? ' muted' : ''}">${x === null ? '—' : hex(x)}</span><span class="muted xs">${note}</span>`;
+    $('#cpu', el).innerHTML = `<h3>CPU registers</h3><div class="regs">${reg('SP', st.sp, 'stack pointer')}${reg('PC', st.pc, st.pc === null ? 'program counter' : pcl[st.pc] || '→ Reset_Handler')}${st.r.map((x, i) => reg('r' + i, x, regNote(i, x))).join('')}</div>`;
+    $('#flash', el).innerHTML = `<h3>FLASH (programmed, never changes)</h3>${memRow(0x08000000, ESTACK, 'vector[0] = _estack', 'gray', st.hiFlash.includes('v0'))}${memRow(0x08000004, RESET_HANDLER + 1, 'vector[1] = Reset_Handler|1', 'gray', st.hiFlash.includes('v1'))}
+      <div class="muted xs" style="text-align:center">… .text, .rodata …</div>${RAM_VARS.slice(0, 4).map((x, k) => memRow(SIDATA + x.addr - SDATA, x.initValue, 'start value of ' + x.name, 'orange', st.hiFlash.includes('d' + k))).join('')}`;
+    const ramRow = (x, k) => { const label = x.name + (x.example ? ' (example)' : ''); return st.powered ? memRow(x.addr, st.ram[k], label, x.isData ? 'orange' : 'green', st.hiRam.includes(k), !st.valid[k]) : memRow(x.addr, null, label, 'gray'); };
+    const rows = RAM_VARS.map(ramRow);
+    $('#ram', el).innerHTML = `<h3>RAM (volatile)</h3><b class="xs org">.data</b>${rows.slice(0, 4).join('')}<b class="xs grn">.bss</b>${rows.slice(4).join('')}
+      <div class="legend" style="margin-top:8px"><span><i class="dot" style="${v('red')}"></i>garbage</span><span><i class="dot" style="${v('green')}"></i>C value</span><span>(example) = not in your real build</span></div>`;
+    $('#verdict', el).innerHTML = step === last ? verdict(st) : '';
+  }
+  function verdict(st) {
+    const broken = RAM_VARS.map((x, i) => i).filter(i => !st.valid[i]);
+    if (!broken.length) return `<div class="card"><h3 class="grn">main() starts with every promise kept ✓</h3>${callout('good', "Every `.data` variable holds its start value and every `.bss` variable is 0. This is the moment C's rules become true. **Now turn on a Skip switch** to see what ST's code would do with garbage.")}</div>`;
+    return `<div class="card"><h3 class="red">main() starts with broken globals ✗</h3>${broken.map(i => { const x = RAM_VARS[i]; return `<p>${tag(x.isData ? '.data' : '.bss', x.isData ? 'orange' : 'green')} <b class="mono">${esc(x.name)} = ${hex(st.ram[i])}</b> <span class="mono">(should be ${x.initValue})</span><br><span class="muted">${mdi(x.ifWrong)}</span></p>`; }).join('')}
+      ${callout('st', "These failures are real HAL behaviour. Look at `HAL_UART_Init()` in `stm32h5xx_hal_uart.c`: `if (huart->gState == HAL_UART_STATE_RESET) { … HAL_UART_MspInit(huart); }`. ST's drivers **assume** `.bss` was zeroed.")}</div>`;
+  }
+  const go = i => { step = Math.max(0, Math.min(last, i)); draw(); };
+  $('#back', el).onclick = () => go(step - 1);
+  $('#stp', el).onclick = () => go(step + 1);
+  $('#play', el).onclick = () => { if (step === last) step = 0; playing = !playing; draw(); };
+  $('#rs', el).onclick = () => { playing = false; go(0); };
+  $('#pc', el).onclick = () => { seed++; playing = false; go(1); };
+  $('#sd', el).onchange = e => { skipData = e.target.checked; draw(); };
+  $('#sb', el).onchange = e => { skipBss = e.target.checked; draw(); };
+  $$('.prog button', el).forEach((b, i) => b.onclick = () => { playing = false; go(i); });
+  onSpace = () => go(step + 1);
+  every(1100, () => { if (!playing) return; if (step < last) step++; else playing = false; draw(); });
+  draw();
+});
+
+/* =========================================================
+   4. Vector Table & Interrupts
+   ========================================================= */
+const THREADX = ['SysTick_Handler', 'PendSV_Handler'];
+const VECTOR_SET = [...new Set(VECTORS.filter(n => n !== '0'))].sort();
+const stripComments = c => c.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+const parseDefinitions = c => [...stripComments(c).matchAll(/\b([A-Za-z_]\w*)\s*\(\s*void\s*\)\s*\{/g)].map(m => m[1]);
+/* Body of `name(void) { ... }`, using brace matching. */
+function handlerBody(code, name) {
+  const text = stripComments(code), m = new RegExp('\\b' + name + '\\s*\\(\\s*void\\s*\\)\\s*\\{').exec(text);
+  if (!m) return null;
+  const start = m.index + m[0].length;
+  for (let i = start, depth = 1; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    if (text[i] === '}' && --depth === 0) return text.slice(start, i);
+  }
+  return text.slice(start);
+}
+/* Small heuristic: an infinite loop with no break/return means the handler never returns. */
+const neverReturns = body => /while\s*\(\s*(1U?|true)\s*\)|for\s*\(\s*;\s*;\s*\)/.test(body) && !/\b(break|return)\b/.test(body);
+
+mod('vectors', 'Vector Table & Interrupts', 'Fire interrupts, find Default_Handler', el => {
+  const QUICK = [15, 3, 14, 40, 43, 65, 75, 90];
+  let code = IT_PRESETS[0][1], defs = parseDefinitions(code), threadX = false, fireIndex = 15;
+  let log = [], pending = [], stuckNext = null, stuck = null, running = false, led = false, ticks = 0;
+  el.innerHTML = header('Vector Table & Interrupts', 'The vector table is an **array of function addresses**. The hardware uses entry *N* when exception *N* happens.')
+    + callout('info', '**How it connects:** the startup file lists names (`.word SysTick_Handler`). Each name is a **weak alias** for `Default_Handler`. If *any* file defines a function with exactly that name, the linker puts that function\'s address in the table instead. **Edit the C file below** and watch the table and the LED.')
+    + `<div class="grid2 vec2"><div class="card"><h3>Your Core/Src/stm32h5xx_it.c (editable)</h3>
+        <div class="row"><select id="ps" aria-label="Load example"><option value="">Load example…</option>${IT_PRESETS.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('')}</select><span class="sp"></span>
+        <label class="chk" title="Adds tx_initialize_low_level.S and the ThreadX port, which define SysTick_Handler and PendSV_Handler"><input type="checkbox" id="tx">Link ThreadX</label></div>
+        <textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="stm32h5xx_it.c source"></textarea><div id="lf"></div></div>
+      <div><div class="card"><h3>NUCLEO-H533RE: run the blinky</h3><div class="row" style="flex-wrap:nowrap"><div class="board"><div class="led" id="led"></div>LD2 (PA5)</div><div><div id="cs"></div><div class="mono" style="margin:4px 0 8px">uwTick = <span id="tk"></span></div><button class="btn primary" id="run"></button></div></div>
+        <p class="muted small" style="margin-top:12px">${mdi('`main()`: HAL_Init() starts SysTick → loop { TogglePin; HAL_Delay(500); }. HAL_Delay waits for **uwTick** to advance, and only `SysTick_Handler → HAL_IncTick()` advances it.')}</p></div>
+      <div class="card" id="fc"><h3>Fire an interrupt</h3><div class="row"><select id="fs" aria-label="Exception to fire"></select><button class="btn fire" id="fire">⚡ Fire</button><button class="btn" id="reset">Press RESET button</button></div><div id="log" aria-live="polite"></div></div></div></div>
+    <div class="card"><h3>g_pfnVectors: all 149 entries (596 bytes at 0x08000000)</h3><div class="row"><input type="text" id="vf" placeholder="Filter (e.g. USB, TIM, EXTI)…" aria-label="Filter vector table"><span class="sp"></span><span class="small"><b>Formula:</b> entry = IRQn + 16 · address = 0x08000000 + 4 × entry</span></div>
+      <div class="tw" style="margin-top:10px"><table class="t vt"><thead><tr><th>#</th><th>Address</th><th>IRQn</th><th>Name in startup .s</th><th>Resolves to</th><th>Source</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>`;
+  function resolve(i) {
+    const n = VECTORS[i];
+    if (i === 0) return { target: '0x20044000', from: 'linker script', ok: true };
+    if (n === '0') return { target: '0 (reserved)', from: '', ok: true };
+    if (n === 'Reset_Handler') return { target: n, from: 'startup .s', ok: true };
+    if (defs.includes(n)) return { target: n, from: 'your it.c', ok: true };
+    if (threadX && THREADX.includes(n)) return { target: n, from: 'ThreadX', ok: true };
+    return { target: 'Default_Handler', from: 'weak alias', ok: false };
+  }
+  const loops = n => { const b = handlerBody(code, n); return b !== null && neverReturns(b); };
+  function drawFindings() {
+    const f = (icon, color, text) => `<div class="find" data-i="${icon}" style="${v(color)}">${mdi(text)}</div>`;
+    let h = '<b class="muted xs">What the linker does with your functions</b>';
+    if (!defs.length) h += `<p class="muted small">${mdi('No `name(void) { … }` functions found.')}</p>`;
+    for (const d of defs) {
+      if (VECTOR_SET.includes(d)) {
+        h += f('✓', 'green', `\`${d}\` **replaces** the weak alias → vector[${VECTORS.indexOf(d)}] = your function`);
+        if (threadX && THREADX.includes(d)) h += f('✗', 'red', `**Link error:** multiple definition of \`${d}\`. ThreadX also defines it (strong + strong). This is why ST's USB example has no SysTick_Handler in it.c.`);
+      } else {
+        const dist = n => editDistance(n.toLowerCase(), d.toLowerCase());
+        const guess = VECTOR_SET.reduce((a, b) => dist(b) < dist(a) ? b : a);
+        const hint = Object.hasOwn(FAMILY_HINTS, d) ? ' ' + FAMILY_HINTS[d] : dist(guess) <= 3 ? ` Did you mean \`${guess}\`?` : '';
+        h += f('!', 'orange', `\`${d}\` compiles and links, **but nothing will ever call it**: no vector entry has this name.${hint}`);
+      }
+    }
+    $('#lf', el).innerHTML = h;
+  }
+  function drawTable() {
+    const q = $('#vf', el).value.trim().toLowerCase();
+    $('#tb', el).innerHTML = VECTORS.map((name, i) => {
+      if (!name.toLowerCase().includes(q)) return '';
+      const r = resolve(i), res = name === '0';
+      return `<tr data-i="${i}"><td class="muted">${i}</td><td class="muted">${hex(0x08000000 + i * 4)}</td><td style="color:var(--${i < 16 ? 'purple' : 'indigo'})">${i < 2 ? '' : i - 16}</td><td class="${res ? 'muted' : ''}">${res ? '(reserved)' : name}</td><td class="${res ? 'muted' : r.ok ? 'grn' : 'red'}">${r.target}</td><td class="muted">${r.from}</td><td>${i >= 2 && !res ? `<button class="btn sm" data-f="${i}" aria-label="Fire ${name}">fire</button>` : ''}</td></tr>`;
+    }).join('');
+    drawFire();
+  }
+  /* selection + enabled state, without rebuilding the table */
+  function drawFire() {
+    const opts = QUICK.includes(fireIndex) ? QUICK : [...QUICK, fireIndex];
+    $('#fs', el).innerHTML = opts.map(i => `<option value="${i}" ${i === fireIndex ? 'selected' : ''}>#${i}  ${VECTORS[i]}</option>`).join('');
+    $$('#tb tr', el).forEach(r => r.classList.toggle('sel', +r.dataset.i === fireIndex));
+    drawBoard();
+  }
+  function drawBoard() {
+    $('#led', el).classList.toggle('on', led && running);
+    $('#tk', el).textContent = ticks;
+    $('#run', el).textContent = running ? 'Stop' : 'Reset & run';
+    $('#cs', el).innerHTML = stuck ? `<b class="red">∞ STUCK in ${esc(stuck.target)} (${esc(stuck.ipsr)})</b><div class="muted xs">${stuck.alive ? 'SysTick still preempts it: uwTick counts, main() never resumes, LED frozen' : 'Nothing less urgent can run: uwTick and LED both frozen'}</div>`
+      : running ? '<span class="grn">▶ Running main()</span>' : '<span class="muted">Idle / reset</span>';
+    $('#fire', el).disabled = !!stuck; $('#reset', el).hidden = !stuck;
+    $$('#tb [data-f]', el).forEach(b => { b.disabled = !!stuck; });
+  }
+  const drawLog = () => { $('#log', el).innerHTML = log.map(s => callout(s[0], s[1])).join(''); };
+  function resetCPU() { stuck = stuckNext = null; running = led = false; ticks = 0; log = []; pending = []; drawLog(); drawBoard(); }
+  function recompile() { defs = parseDefinitions(code); resetCPU(); drawFindings(); drawTable(); }
+  function runBlinky() {
+    running = true; ticks = 0;
+    const r = resolve(15);          // the first SysTick fires 1 ms after HAL_Init
+    if (r.from === 'your it.c' && loops('SysTick_Handler')) {
+      stuck = { ipsr: 'IPSR = 15 · SysTick', target: 'SysTick_Handler', alive: false };
+      log = [['bad', "The first SysTick runs your `SysTick_Handler`, whose body never returns. main() never runs again, and SysTick can't preempt itself, so uwTick stays 0."]];
+    } else if (!r.ok) {
+      stuck = { ipsr: 'IPSR = 15 · SysTick', target: 'Default_Handler', alive: false };
+      log = [['info', 'HAL_Init() enabled SysTick. 1 ms later it fires: exception #15.'],
+        ['warn', 'Hardware reads vector[15] at 0x0800003C → Default_Handler (no strong SysTick_Handler was linked).'],
+        ['bad', 'Default_Handler: `b Infinite_Loop`. The CPU never returns to main(), so the LED never toggles. No crash message, just silence.']];
+    }
+    drawLog(); drawBoard();
+  }
+  function fire(i) {
+    const name = VECTORS[i], irqn = i - 16, r = resolve(i), core = name.replace('_Handler', ''), s = [];
+    if (irqn >= 0) {
+      const p = name.replace('_IRQHandler', '');
+      s.push(['info', `**${p}** raises its interrupt line: \`${p}_IRQn = ${irqn}\` (from \`stm32h533xx.h\`).`]);
+      s.push(['info', `**NVIC** checks it is enabled (\`HAL_NVIC_EnableIRQ(${p}_IRQn)\`, usually in \`HAL_xxx_MspInit\`) and that its priority beats the current code. OK.`]);
+    } else s.push(['info', `Core exception **#${i}** (${core}) occurs. It belongs to ARM, not ST: IRQn = ${irqn}.`]);
+    s.push(['info', `Hardware pushes R0–R3, R12, LR, PC, xPSR (8 words) onto the stack and sets **IPSR = ${i}**.`]);
+    s.push([r.ok ? 'good' : 'warn', `Hardware reads vector[${i}] at VTOR + 4×${i} = \`${hex(0x08000000 + i * 4)}\` → **${r.target}**.`]);
+    /* Can SysTick still interrupt the handler we end up in? Core faults/system handlers: fixed (-1, -2) or default 0,
+       equal to the blinky tick → no. Peripheral IRQs: assume a typical priority of 5, less urgent than SysTick → yes. */
+    const alive = i >= 16;
+    const note = alive ? 'While stuck here, **more urgent** exceptions can still run. SysTick (priority 0 in the blinky) beats this IRQ (assume priority 5), so `uwTick` keeps counting. But `main()` never resumes, so `HAL_Delay` never returns and the **LED freezes**.'
+      : i === 15 ? "SysTick can't interrupt itself, so `uwTick` stops too."
+      : `Only **more urgent** exceptions can interrupt a running handler. ${core} is ${i === 3 ? 'fixed at priority −1, more urgent than anything you can configure' : i === 2 ? 'fixed at priority −2' : "at priority 0 by default, equal to the blinky's SysTick, and equal is not enough"}, so **SysTick is blocked too**: \`uwTick\` and the LED both freeze.`;
+    let target = null;
+    if (r.from === 'your it.c' && loops(name)) {
+      s.push(['bad', `Runs \`${name}()\` from your it.c. Its body is an **infinite loop** (\`while (1) { }\`), so it **never returns**: the hardware never pops the 8 saved words and the interrupted code (\`main()\`) never continues.`], ['warn', note]);
+      if (i >= 2 && i <= 7) s.push(['st', "That's **intentional** in ST's generated code: a fault means something is badly broken (bad pointer, stack overflow, FPU off…), so the safest thing is to stop where a debugger can see it. Unlike `Default_Handler`, you *know* which handler you're in."]);
+      target = name;
+    } else if (r.ok) s.push(['good', `Runs \`${name}()\` (from ${r.from}). When it returns, hardware pops the 8 words and the interrupted code continues as if nothing happened.`]);
+    else {
+      s.push(['bad', `**Default_Handler** = \`b Infinite_Loop\`. The CPU spins here forever. In the debugger: PC in Default_Handler, IPSR = ${i} → that's how you know *which* handler is missing.`], ['warn', note]);
+      target = 'Default_Handler';
+    }
+    fireIndex = i; log = []; pending = s;
+    stuckNext = target && { ipsr: `IPSR = ${i} · ${name}`, target, alive };
+    drawLog(); drawFire();
+  }
+  every(450, () => {
+    if (pending.length) {
+      log.push(pending.shift());
+      $('#log', el).insertAdjacentHTML('beforeend', callout(...log[log.length - 1]));
+      if (!pending.length && stuckNext) { stuck = stuckNext; stuckNext = null; drawBoard(); return; }
+    }
+    if (!running) return;
+    if (!stuck) { ticks += 450; led = !led; } else if (stuck.alive) ticks += 450;   // SysTick still preempts, main() never runs
+    $('#led', el).classList.toggle('on', led); $('#tk', el).textContent = ticks;
+  });
+  $('#ed', el).value = code;
+  $('#ed', el).oninput = e => { code = e.target.value; recompile(); };
+  $('#ps', el).onchange = e => { if (e.target.value === '') return; code = IT_PRESETS[+e.target.value][1]; $('#ed', el).value = code; e.target.value = ''; recompile(); };
+  $('#tx', el).onchange = e => { threadX = e.target.checked; recompile(); };
+  $('#run', el).onclick = () => { if (running) { running = false; drawBoard(); } else { resetCPU(); runBlinky(); } };
+  $('#fs', el).onchange = e => { fireIndex = +e.target.value; drawFire(); };
+  $('#fire', el).onclick = () => fire(fireIndex);
+  $('#reset', el).onclick = () => resetCPU();
+  $('#vf', el).oninput = drawTable;
+  $('#tb', el).onclick = e => { const b = e.target.closest('[data-f]'); if (b) { fire(+b.dataset.f); $('#fc', el).scrollIntoView({ block: 'start' }); } };
+  recompile();
+});
+
+/* =========================================================
+   5. Weak vs Strong (Linker)
+   ========================================================= */
+mod('linker', 'Weak vs Strong (Linker)', 'Watch the linker pick functions', el => {
+  let selected = new Set(LINK_PRESETS[0][1]);
+  el.innerHTML = header('Weak vs Strong: be the Linker', 'Choose which object files go into the link. Watch how each **name** gets resolved.')
+    + `<div class="grid2"><div class="card"><h3>The linker's 3 rules</h3>${md("**1. Exactly one strong definition wins.** Any weak definitions with the same name are dropped silently.\n**2. Only weak definitions? The weak one is used.** That's the 'default' behaviour.\n**3. Errors:** two strong definitions → `multiple definition of 'X'`. A name that's needed but never defined → `undefined reference to 'X'`.")}</div>
+      <div class="card"><h3>How ST writes 'weak'</h3><pre>${esc(`/* stm32h5xx_hal_def.h */
+#define __weak  __attribute__((weak))
+
+/* stm32h5xx_hal_pcd.c — default does nothing */
+__weak void HAL_PCD_MspInit(PCD_HandleTypeDef *hpcd)
+{
+  UNUSED(hpcd);
+}
+
+/* startup_stm32h533retx.s — weak alias */
+  .weak      SysTick_Handler
+  .thumb_set SysTick_Handler, Default_Handler`)}</pre></div></div>
+    <div class="g-map link2"><div class="card"><h3>Object files on the link line</h3><b class="muted xs">Scenarios</b><div class="row" style="margin-top:6px">${LINK_PRESETS.map((p, i) => `<button class="btn" data-p="${i}">${esc(p[0])}</button>`).join('')}</div><div id="pn"></div>
+      ${['Boot', 'App', 'RTOS glue', 'Middleware', 'HAL'].map(l => `<div style="margin-top:10px"><b class="muted xs">${l}</b>${OBJS.map((o, i) => o.layer === l ? `<label class="obj"><input type="checkbox" data-o="${i}"><span><b>${esc(o.id)}</b>${esc(o.note)}</span></label>` : '').join('')}</div>`).join('')}</div>
+      <div><div class="card" id="con"></div><div class="card"><h3 id="rt"></h3><label class="chk"><input type="checkbox" id="oi" checked>Only show weak/strong battles and errors</label><div class="tw" style="margin-top:8px"><table class="t wrapm"><thead><tr><th>Name</th><th>Winner</th><th>Kind</th><th>Lost (weak)</th></tr></thead><tbody id="rb"></tbody></table></div></div></div></div>`;
+  /* Only warn about hooks that matter for the chosen scenario. */
+  function relevant(sym) {
+    const has = id => selected.has(id);
+    switch (sym) {
+      case 'SysTick_Handler': return !has('tx_initialize_low_level.o');
+      case 'HAL_PCD_DataInStageCallback': case 'HAL_PCD_SetupStageCallback': case 'HAL_PCD_MspInit': case 'USB_DRD_FS_IRQHandler': return has('stm32h5xx_hal_pcd.o');
+      case 'HAL_TIM_PeriodElapsedCallback': case 'TIM6_IRQHandler': return has('stm32h5xx_hal_timebase_tim.o');
+      case 'HAL_UART_MspInit': return has('stm32h5xx_hal_uart.o') && has('main.o  (USB CDC)');
+    }
+    return false;
+  }
+  function draw() {
+    const chosen = OBJS.filter(o => selected.has(o.id));
+    const names = [...new Set(chosen.flatMap(o => [...o.strong, ...o.weak, ...o.needs]))].sort();
+    const res = names.map(n => {
+      const strong = chosen.filter(o => o.strong.includes(n)).map(o => o.id), weak = chosen.filter(o => o.weak.includes(n)).map(o => o.id);
+      return { n, strong, winner: strong[0] || weak[0] || null, isWeak: !strong.length && weak.length > 0, lost: strong.length ? weak : [], needed: chosen.some(o => o.needs.includes(n)) || /(Handler|Callback|MspInit)$/.test(n) };
+    });
+    const errors = res.filter(r => r.strong.length > 1 || (!r.winner && r.needed));
+    const silent = res.filter(r => r.isWeak && SILENT[r.n] && relevant(r.n));
+    let t = '<span class="d">$ arm-none-eabi-gcc *.o -T STM32H533RETX_FLASH.ld -o app.elf</span>\n';
+    if (!errors.length) t += '<span class="g">Linking… OK. app.elf written ✔</span>';
+    else t += `<span class="r">${esc(errors.map(e => e.strong.length > 1 ? `ld: error: multiple definition of \`${e.n}'\n` + e.strong.map(o => `    defined in ${o}`).join('\n') : `ld: error: undefined reference to \`${e.n}'`).join('\n') + '\ncollect2: error: ld returned 1 exit status')}</span>`;
+    $('#con', el).innerHTML = `<h3>Link output</h3><div class="term">${t}</div>` + (errors.length ? '' : silent.length
+      ? callout('warn', '**Linked fine, but these weak defaults won** (no error, just broken behaviour at run time):\n' + silent.map(r => `- \`${r.n}\`: ${SILENT[r.n]}`).join('\n'))
+      : callout('good', 'Every needed name resolved, and every important hook has the implementation it needs.'));
+    const shown = $('#oi', el).checked ? res.filter(r => r.lost.length || r.isWeak || r.strong.length > 1 || !r.winner) : res;
+    $('#rt', el).textContent = `Symbol resolution (${shown.length} shown)`;
+    $('#rb', el).innerHTML = shown.map(r => `<tr><td><b class="mono">${r.n}</b></td><td><span class="mono${r.winner ? '' : ' red'}">${esc(r.winner || '— none —')}</span></td><td>${r.strong.length > 1 ? tag('CONFLICT', 'red') : !r.winner ? tag('UNDEFINED', 'red') : r.lost.length ? tag('strong overrides weak', 'green') : r.isWeak ? tag('weak default used', 'orange') : tag('strong', 'blue')}</td><td><s class="mono muted">${esc(r.lost.join(', '))}</s></td></tr>`).join('');
+    $$('[data-o]', el).forEach(c => { c.checked = selected.has(OBJS[c.dataset.o].id); });
+  }
+  const preset = i => { selected = new Set(LINK_PRESETS[i][1]); $('#pn', el).innerHTML = callout('info', LINK_PRESETS[i][2]); draw(); };
+  $$('[data-p]', el).forEach(b => b.onclick = () => preset(+b.dataset.p));
+  $$('[data-o]', el).forEach(c => c.onchange = () => { selected[c.checked ? 'add' : 'delete'](OBJS[c.dataset.o].id); draw(); });
+  $('#oi', el).onchange = draw;
+  preset(0);
+});
+
+/* =========================================================
+   6. The Naming Contract
+   ========================================================= */
+mod('naming', 'The Naming Contract', 'Names ST & ARM reserve', el => {
+  let revealed = false;
+  const marks = SPOT.map(() => null), open = new Set();
+  el.innerHTML = header('The Naming Contract', 'Which names are reserved, **who calls them**, and where ST puts the default.')
+    + callout('info', "**Why names matter:** the C compiler checks only your own file. Connections *between* files (startup ↔ handlers, HAL ↔ callbacks, ThreadX ↔ app) are made by the **linker, by exact name**. A typo is not an error. It's just a new, unused function, and the default stays in place.")
+    + `<div class="card"><h3>Spot the bug: will the hardware or HAL ever call this? (STM32H5)</h3><p class="muted small">Mark each definition ✓ (gets called) or ✗ (never called), then reveal.</p>
+      ${SPOT.map((s, i) => `<div class="spot"><span class="mono">${esc(s.code)}</span><span class="seg" data-i="${i}"><button data-m="">?</button><button data-m="1">✓ called</button><button data-m="0">✗ never</button></span><div class="why" hidden></div></div>`).join('')}
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="rv"></button><b id="ss"></b><button class="btn" id="cl">Clear</button></div></div>
+    <div class="row" style="margin:22px 0 12px"><h2 style="margin:0">Catalog</h2><span class="sp"></span><input type="text" id="nq" placeholder="Search names…" aria-label="Search names"></div><div id="cat"></div>`
+    + callout('st', `**Find the names yourself:**
+- Interrupt names: \`startup_stm32h533retx.s\` (the \`.word\` list) and \`IRQn_Type\` in \`Drivers/CMSIS/Device/ST/STM32H5xx/Include/stm32h533xx.h\`
+- HAL hooks: \`grep -n "__weak" Drivers/STM32H5xx_HAL_Driver/Src/stm32h5xx_hal_<ppp>.c\`
+- Check a build: \`arm-none-eabi-nm app.elf | grep Handler\`. **W** at the same address as Default_Handler = not overridden.`);
+  function drawSpot() {
+    $$('.spot', el).forEach((row, i) => {
+      const s = SPOT[i], good = marks[i] === s.works, w = $('.why', row);
+      $$('button', row).forEach(b => b.setAttribute('aria-pressed', (b.dataset.m === '' ? null : b.dataset.m === '1') === marks[i]));
+      w.hidden = !revealed;
+      w.innerHTML = `<b class="${good ? 'grn' : 'red'}">${good ? '✓' : '✗'}</b> ${mdi((s.works ? '**Called.** ' : '**Never called.** ') + s.why)}`;
+    });
+    $('#rv', el).textContent = revealed ? 'Hide answers' : 'Reveal answers';
+    $('#ss', el).textContent = revealed ? `Score: ${SPOT.filter((s, i) => marks[i] === s.works).length}/${SPOT.length}` : '';
+  }
+  function drawCat() {
+    const q = $('#nq', el).value.trim().toLowerCase();
+    $('#cat', el).innerHTML = NAME_GROUPS.map((g, i) => {
+      const es = g.entries.filter(e => (e.name + '\n' + e.note).toLowerCase().includes(q));
+      if (!es.length) return '';
+      const isOpen = open.has(i) || q;
+      return `<div class="card"><h3 style="color:var(--${g.color})">${esc(g.title)}: defined by ${esc(g.owner)}</h3><p><b>Pattern:</b> ${tag(g.pattern, g.color)}</p><p>${mdi('**Mechanism:** ' + g.mechanism)}</p>
+        ${q ? '' : `<button class="mlink small" data-g="${i}" aria-expanded="${!!isOpen}">${isOpen ? 'Hide names ▲' : `Show ${g.entries.length} names ▼`}</button>`}
+        ${isOpen ? `<div class="tw" style="margin-top:8px"><table class="t"><tr><th>Name</th><th>Called by</th><th>Default lives in</th><th>You / ST define it in</th><th>Note</th></tr>${es.map(e => `<tr><td class="nw"><b class="mono">${esc(e.name)}</b></td><td>${mdi(e.calledBy)}</td><td class="muted brk">${esc(e.defaultIn)}</td><td class="brk">${esc(e.youDefineIn)}</td><td class="muted">${mdi(e.note)}</td></tr>`).join('')}</table></div>` : ''}</div>`;
+    }).join('') || '<p class="muted">No matching names.</p>';
+  }
+  $$('.seg', el).forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (b) { marks[sg.dataset.i] = b.dataset.m === '' ? null : b.dataset.m === '1'; drawSpot(); } });
+  $('#rv', el).onclick = () => { revealed = !revealed; drawSpot(); };
+  $('#cl', el).onclick = () => { marks.fill(null); revealed = false; drawSpot(); };
+  $('#nq', el).oninput = drawCat;
+  $('#cat', el).onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const i = +b.dataset.g; open.has(i) ? open.delete(i) : open.add(i); drawCat(); $(`[data-g="${i}"]`, el).focus(); };
+  drawSpot(); drawCat();
+});
+
+/* =========================================================
+   7. Call Flow: Blinky vs USB
+   ========================================================= */
+const HOPS = {
+  call: ['direct call', 'secondary'], byName: ['linked by NAME (overrides __weak)', 'orange'], vector: ['vector table (by NAME)', 'red'],
+  pointer: ['function POINTER', 'purple'], hw: ['hardware', 'green'], reg: ['register write', 'teal']
+};
+mod('flow', 'Call Flow: Blinky vs USB', 'Trace calls through the layers', el => {
+  let project = FLOW_BLINKY, ti = 0, si = 0, openLayer = null, playing = false;
+  el.innerHTML = header('Call Flow: Blinky vs USB', 'Follow real calls through the layers. Watch **how** each hop is connected.')
+    + `<div class="row" style="margin-bottom:14px"><div class="seg"><button data-u="0">Simple Blinky</button><button data-u="1">USB CDC Counter</button></div><span class="sp"></span><div class="legend">${Object.values(HOPS).map(([n, c]) => `<span><i class="dot" style="${v(c)}"></i>${n}</span>`).join('')}</div></div>
+    <div class="g-side"><div class="card"><h3 id="lt"></h3><div id="ls"></div><div class="muted xs" style="margin-top:10px"><p><b>Higher number = more abstract. L0 = the silicon.</b> Calls go <i>down</i> the stack; interrupts and callbacks come back <i>up</i>.</p><p>Startup code is L1 even though it runs <b>first</b>: layer = how close to the hardware, not when it runs.</p><p>Click a layer to list its files. The active layer opens automatically.</p></div></div>
+    <div><div class="card"><h3>Trace</h3><div class="row"><select id="tr" aria-label="Trace"></select><span class="sp"></span><button class="btn" id="bk">◀ Back</button><button class="btn primary" id="nx">Next hop ▶</button><button class="btn" id="pl"></button></div><p class="muted small" id="sm" style="margin-top:10px"></p></div>
+      <div class="card" id="hd"></div><div class="card"><h3>All hops</h3><div id="hl"></div></div></div></div>`;
+  const trace = () => project.traces[ti];
+  function drawProject() {
+    $$('[data-u]', el).forEach(b => b.setAttribute('aria-pressed', (b.dataset.u === '1') === (project === FLOW_USB)));
+    $('#lt', el).textContent = project.name + ': layers';
+    $('#tr', el).innerHTML = project.traces.map((t, i) => `<option value="${i}">${esc(t.title)}</option>`).join('');
+    $('#ls', el).innerHTML = project.layers.map(l => `<button class="layer" data-l="${l.id}" style="${v(l.color)}"></button>`).join('');
+    drawTrace();
+  }
+  function drawTrace() {
+    $('#tr', el).value = ti;
+    $('#sm', el).textContent = trace().summary;
+    $('#hl', el).innerHTML = trace().steps.map(([l, , fn, k], i) => `<button class="hop" data-h="${i}"><span class="muted">${i + 1}</span><i class="dot" style="${v(HOPS[k][1])}"></i><span class="muted lay">${esc(project.layers.find(x => x.id === l).title.split(/[:(]/)[0].trim())}</span><span class="mono">${esc(fn)}</span></button>`).join('');
+    draw();
+  }
+  function draw() {
+    const steps = trace().steps, [layer, file, fn, k, note] = steps[si];
+    $$('.layer', el).forEach((b, i) => {
+      const l = project.layers[i], act = l.id === layer, show = act || openLayer === l.id;
+      b.classList.toggle('act', act); b.setAttribute('aria-expanded', show);
+      b.innerHTML = `<b>${esc(l.title)}${act ? ' ◀' : ''}</b>` + (show ? l.files.map(f => `<span class="f"><span class="mono">${esc(f[0])}</span>${esc(f[1])}</span>`).join('') : '');
+    });
+    $$('.hop', el).forEach((b, i) => { b.className = 'hop' + (i === si ? ' now' : i < si ? ' past' : ''); });
+    $('#hd', el).innerHTML = `<h3>Hop ${si + 1} of ${steps.length}</h3><div class="row" style="gap:6px">${tag(...HOPS[k])}${tag(file, 'secondary')}</div><div class="fn">${esc(fn)}</div>${note ? md(note) : ''}
+      ${k === 'byName' || k === 'vector' ? callout('warn', "**Connected by name.** Nothing in the caller's code points here. The linker matched the name. A typo here fails silently.") : k === 'pointer' ? callout('info', "**Connected by function pointer**, stored at run time (e.g. in a struct). Unlike name-linking, a mismatch here is a compile error, because the pointer's type is checked.") : ''}`;
+    $('#bk', el).disabled = si === 0; $('#nx', el).disabled = si === steps.length - 1;
+    $('#pl', el).textContent = playing ? '❚❚ Pause' : '▶ Play';
+  }
+  const go = i => { si = Math.max(0, Math.min(trace().steps.length - 1, i)); draw(); };
+  $$('[data-u]', el).forEach(b => b.onclick = () => { project = b.dataset.u === '1' ? FLOW_USB : FLOW_BLINKY; ti = si = 0; playing = false; openLayer = null; drawProject(); });
+  $('#ls', el).onclick = e => { const b = e.target.closest('.layer'); if (b) { openLayer = openLayer === b.dataset.l ? null : b.dataset.l; draw(); } };
+  $('#tr', el).onchange = e => { ti = +e.target.value; si = 0; playing = false; drawTrace(); };
+  $('#hl', el).onclick = e => { const b = e.target.closest('.hop'); if (b) { playing = false; go(+b.dataset.h); } };
+  $('#bk', el).onclick = () => go(si - 1);
+  $('#nx', el).onclick = () => go(si + 1);
+  $('#pl', el).onclick = () => { if (si === trace().steps.length - 1) si = 0; playing = !playing; draw(); };
+  onSpace = () => go(si + 1);
+  every(1300, () => { if (!playing) return; if (si < trace().steps.length - 1) si++; else playing = false; draw(); });
+  drawProject();
+});
+
+/* =========================================================
+   8. Quiz
+   ========================================================= */
+mod('quiz', 'Quiz', 'Check yourself', el => {
+  const LINK = { 'Memory': 1, 'Boot Simulator': 2, 'Vector Table': 3, 'Linker': 4, 'Naming': 5, 'Call Flow': 6 };
+  let picks = QUESTIONS.map(() => null);
+  el.innerHTML = header('Quiz', `${QUESTIONS.length} questions. Each answer explains itself and links back to a module.`)
+    + `<div class="row" style="margin-bottom:14px"><b id="sc"></b><span class="sp"></span><button class="btn" id="rs">Reset</button></div>${QUESTIONS.map((q, i) => `<div class="card" data-q="${i}"></div>`).join('')}`;
+  function drawQ(i) {
+    const q = QUESTIONS[i], p = picks[i], done = p !== null;
+    $(`[data-q="${i}"]`, el).innerHTML = `<h3>Q${i + 1}. ${mdi(q.q)}</h3>${q.options.map((o, j) => `<button class="opt${done && j === q.answer ? ' right' : p === j ? ' wrong' : ''}" data-o="${j}" ${done ? 'disabled' : ''}><b>${'ABCD'[j]}</b><span>${mdi(o)}</span></button>`).join('')}
+      ${done ? `<div class="callout ${p === q.answer ? 'good' : 'bad'}">${mdi((p === q.answer ? '**Correct.** ' : `**Answer: ${q.options[q.answer]}.** `) + q.why)} <i>(see: ${mlink(LINK[q.module], q.module)})</i></div>` : ''}`;
+  }
+  const drawScore = () => { $('#sc', el).textContent = `Score: ${picks.filter((p, i) => p === QUESTIONS[i].answer).length} / ${picks.filter(p => p !== null).length} answered`; };
+  const all = () => { QUESTIONS.forEach((_, i) => drawQ(i)); drawScore(); };
+  $$('[data-q]', el).forEach((c, i) => c.addEventListener('click', e => { const b = e.target.closest('.opt'); if (b && picks[i] === null) { picks[i] = +b.dataset.o; drawQ(i); drawScore(); } }));
+  $('#rs', el).onclick = () => { picks = QUESTIONS.map(() => null); all(); };
+  all();
+});
+
+/* ================= boot ================= */
+const nav = $('#navlist'), main = $('#main');
+nav.innerHTML = MODULES.map((m, i) => `<button data-go="${i}"><span class="n">${i + 1}</span><span>${esc(m.title)}<small>${esc(m.sub)}</small></span></button>`).join('');
+let cur = -1;
+function show(i) {
+  cleanups.forEach(f => f()); cleanups = []; onSpace = null;
+  cur = i;
+  $$('button', nav).forEach((b, j) => { b.classList.toggle('on', j === i); j === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  const page = document.createElement('div');   // fresh element, so no handlers survive from the last module
+  main.replaceChildren(page);
+  MODULES[i].render(page);
+  const foot = document.createElement('div'); foot.className = 'foot';
+  foot.innerHTML = (i > 0 ? `<button class="btn" data-go="${i - 1}">← ${esc(MODULES[i - 1].title)}</button>` : '<span></span>')
+    + (i < MODULES.length - 1 ? `<button class="btn primary" data-go="${i + 1}">Next: ${esc(MODULES[i + 1].title)} →</button>` : '');
+  page.appendChild(foot);
+  history.replaceState(null, '', '#' + MODULES[i].id);
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(+b.dataset.go); });
+let ateSpace = false;
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const a = document.activeElement;
+  if (/SELECT|TEXTAREA/.test(a.tagName) || (a.tagName === 'INPUT' && a.type === 'text')) return;
+  if (e.key === 'ArrowRight' && cur < MODULES.length - 1) show(cur + 1);
+  else if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
+  else if (e.key === ' ' && onSpace && !(a !== document.body && a.matches(':focus-visible'))) { e.preventDefault(); ateSpace = true; onSpace(); }
+});
+document.addEventListener('keyup', e => { if (e.key === ' ' && ateSpace) { e.preventDefault(); ateSpace = false; } });
+const fromHash = () => MODULES.findIndex(m => '#' + m.id === location.hash);
+window.addEventListener('hashchange', () => { const i = fromHash(); if (i >= 0 && i !== cur) show(i); });
+show(Math.max(0, fromHash()));
+</script>
+</body>
+</html>
